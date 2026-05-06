@@ -1,0 +1,59 @@
+  accountType    String?  @map("account_type")
+  mask           String?
+  currentBalance Float    @default(0) @map("current_balance")
+  isActive       Boolean  @default(true) @map("is_active")
+  linkedAt       DateTime @default(now()) @map("linked_at")
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([userId])
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  accountId   String   @map("account_id")
+  amount      Float    @default(0)
+  date        DateTime
+  name        String?
+  merchantName String?  @map("merchant_name")
+  category    String?
+  subcategory String?
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([date])
+  @@index([category])
+}
+
+model Budget {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  name      String
+  category  String
+  amount    Float    @default(0)
+  period    String   @default("monthly")
+  startDate DateTime @map("start_date")
+  endDate   DateTime? @map("end_date")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model CategorizationFeedback {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  transactionId   String?  @map("transaction_id")
+  merchantName    String   @map("merchant_name")
+  amount          Float    @default(0)
+  description     String?
+  originalCategory String? @map("original_category")
+  userCategory    String   @map("user_category")
+  userSubcategory String?  @map("user_subcategory")
+  createdAt       DateTime @default(now()) @map("created_at")
