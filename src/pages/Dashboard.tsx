@@ -1,0 +1,66 @@
+  }
+
+  return (
+    <div className="space-y-5 min-w-0">
+      <header className="flex items-baseline justify-between gap-3 min-w-0 animate-login-rise">
+        <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-surface-900 dark:text-white">
+          Home
+        </h1>
+        {walletShort && (
+          <p className="text-xs font-mono text-surface-400 truncate" title={user?.walletAddress ?? undefined}>
+            {walletShort}
+          </p>
+        )}
+      </header>
+
+      <section className="relative overflow-hidden rounded-2xl hero-glow text-white p-5 sm:p-6 shadow-[0_24px_48px_-28px_rgba(0,112,199,0.65)] animate-login-rise-delayed">
+        <div
+          className="pointer-events-none absolute -top-14 -right-12 h-44 w-44 rounded-full bg-sky-200/25 blur-2xl animate-ambient-drift"
+          aria-hidden="true"
+        />
+        <p className="relative text-sm text-white/80">Balance</p>
+        <p className="relative mt-1 font-display text-3xl sm:text-4xl font-bold tabular-nums tracking-tight">
+          {money(totalBalance)}
+        </p>
+        <Link
+          to="/accounts"
+          className="relative inline-block mt-4 text-sm text-white/90 underline underline-offset-2 hover:text-white transition-colors"
+        >
+          {accounts.length} account{accounts.length === 1 ? '' : 's'}
+        </Link>
+      </section>
+
+      <section className="grid grid-cols-2 gap-3 animate-login-rise-delayed" style={{ animationDelay: '0.14s' }}>
+        <Link
+          to="/budgets"
+          className="surface-card p-4 min-w-0 hover:border-primary-300 dark:hover:border-primary-500/40 hover:-translate-y-0.5 transition-all duration-200"
+        >
+          <p className="text-xs text-surface-500">Spent this month</p>
+          <p className="mt-1 text-lg sm:text-xl font-semibold tabular-nums text-surface-900 dark:text-white truncate">
+            {money(spent)}
+          </p>
+          {budgeted > 0 ? (
+            <>
+              <div className="mt-3 h-1.5 rounded-full bg-surface-100 dark:bg-surface-700 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-primary-400 to-primary-600 transition-[width] duration-700 ease-out"
+                  style={{ width: `${budgetPct}%` }}
+                />
+              </div>
+              <p className="mt-1.5 text-xs text-surface-500">{budgetPct}% of budget</p>
+            </>
+          ) : (
+            <p className="mt-2 text-xs text-surface-400">No budget set</p>
+          )}
+        </Link>
+
+        <Link
+          to="/loans"
+          className="surface-card p-4 min-w-0 hover:border-primary-300 dark:hover:border-primary-500/40 hover:-translate-y-0.5 transition-all duration-200"
+        >
+          <p className="text-xs text-surface-500">Loan score</p>
+          {eligibility ? (
+            <>
+              <p className="mt-1 text-lg sm:text-xl font-semibold tabular-nums text-surface-900 dark:text-white">
+                {eligibility.riskScore}
+                <span className="text-sm font-normal text-surface-400"> / 100</span>
