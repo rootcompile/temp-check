@@ -64,3 +64,56 @@
               <p className="mt-1 text-lg sm:text-xl font-semibold tabular-nums text-surface-900 dark:text-white">
                 {eligibility.riskScore}
                 <span className="text-sm font-normal text-surface-400"> / 100</span>
+      <div className="space-y-6 min-w-0">
+        <header className="flex items-baseline justify-between gap-3 min-w-0 animate-login-rise">
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-surface-900 dark:text-white">
+            Home
+          </h1>
+          {walletShort && (
+            <p className="text-xs font-mono text-surface-400 truncate" title={user?.walletAddress ?? undefined}>
+              {walletShort}
+            </p>
+          )}
+        </header>
+
+        <section className="relative overflow-hidden rounded-2xl hero-glow text-white p-6 sm:p-8 shadow-[0_24px_48px_-28px_rgba(0,112,199,0.65)] animate-login-rise-delayed">
+          <div
+            className="pointer-events-none absolute -top-16 -right-10 h-44 w-44 rounded-full bg-sky-200/25 blur-2xl animate-ambient-drift"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-primary-900/30 blur-2xl"
+            aria-hidden="true"
+          />
+          <p className="relative text-sm text-white/80">You’re signed in</p>
+          <h2 className="relative mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight">
+            Link a bank account to continue
+          </h2>
+          <p className="relative mt-3 text-sm text-white/85 max-w-md leading-relaxed">
+            Connect an account to load balances, spending, and loan insights. Sample data is fine for exploring.
+          </p>
+          <Link
+            to="/accounts"
+            className="relative mt-6 inline-flex items-center justify-center rounded-xl bg-white text-primary-700 text-sm font-semibold px-4 py-2.5 shadow-sm hover:bg-sky-50 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
+          >
+            Link a bank account
+          </Link>
+        </section>
+
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 animate-login-rise-late">
+          {[
+            { to: '/loans', label: 'Check loan score' },
+            { to: '/chatbot', label: 'Ask the coach' },
+            { to: '/blockchain', label: 'View chain status' },
+          ].map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="surface-card px-4 py-3 text-sm font-medium text-surface-800 dark:text-surface-100 hover:border-primary-300 dark:hover:border-primary-500/40 hover:-translate-y-0.5 transition-all duration-200"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </section>
+      </div>
+    )
