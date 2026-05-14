@@ -44,3 +44,55 @@
           "0%, 100%": { transform: "translate(0, 0) scale(1)" },
           "50%": { transform: "translate(18px, -22px) scale(1.06)" },
         },
+        "ambient-drift-alt": {
+          "0%, 100%": { transform: "translate(0, 0) scale(1)" },
+          "50%": { transform: "translate(-20px, 14px) scale(1.05)" },
+        },
+        "shimmer": {
+          "0%": { backgroundPosition: "200% 0" },
+          "100%": { backgroundPosition: "-200% 0" },
+        },
+        "success-pop": {
+          "0%": { opacity: "0", transform: "scale(0.92) translateY(6px)" },
+          "100%": { opacity: "1", transform: "scale(1) translateY(0)" },
+        },
+        "fab-in": {
+          "0%": { opacity: "0", transform: "scale(0.85) translateY(8px)" },
+          "100%": { opacity: "1", transform: "scale(1) translateY(0)" },
+        },
+        "nav-dot": {
+          "0%": { transform: "scaleX(0.4)", opacity: "0" },
+          "100%": { transform: "scaleX(1)", opacity: "1" },
+        },
+      },
+      animation: {
+        "login-rise": "login-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "login-rise-delayed": "login-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both",
+        "login-rise-late": "login-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both",
+        "fade-in": "fade-in 0.25s ease-out both",
+        "scale-in": "scale-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "sheet-up": "sheet-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "sheet-up-desktop": "sheet-up-desktop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "ambient-drift": "ambient-drift 18s ease-in-out infinite",
+        "ambient-drift-alt": "ambient-drift-alt 22s ease-in-out infinite",
+        shimmer: "shimmer 1.8s linear infinite",
+        "success-pop": "success-pop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "fab-in": "fab-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "nav-dot": "nav-dot 0.25s ease-out both",
+      },
+    },
+  },
+  safelist: [
+    {
+      pattern:
+        /^(bg-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950))$/,
+      variants: ["hover", "data-[selected]"],
+    },
+    {
+      pattern:
+        /^(text-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950))$/,
+      variants: ["hover", "data-[selected]"],
+    },
+    {
+      pattern:
+        /^(border-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950))$/,
