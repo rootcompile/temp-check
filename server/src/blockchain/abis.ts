@@ -1,0 +1,63 @@
+/** ABIs for the two contracts — keep in sync with contracts/*.sol */
+export const VeriFiLoanAbi = [
+  {
+    type: 'function',
+    name: 'createLoan',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { name: 'offChainId', type: 'bytes32' },
+      { name: 'borrower', type: 'address' },
+      { name: 'amountCents', type: 'uint256' },
+      { name: 'interestRateBps', type: 'uint256' },
+      { name: 'termMonths', type: 'uint256' },
+      { name: 'monthlyPaymentCents', type: 'uint256' },
+    ],
+    outputs: [{ name: 'loanId', type: 'uint256' }],
+  },
+  {
+    type: 'function',
+    name: 'approveLoan',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: 'loanId', type: 'uint256' }],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'rejectLoan',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: 'loanId', type: 'uint256' }],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'disburseLoan',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: 'loanId', type: 'uint256' }],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'markRepaid',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: 'loanId', type: 'uint256' }],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'markDefaulted',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: 'loanId', type: 'uint256' }],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'offChainIdToLoanId',
+    stateMutability: 'view',
+    inputs: [{ name: '', type: 'bytes32' }],
+    outputs: [{ name: '', type: 'uint256' }],
+  },
+  {
+    type: 'function',
+    name: 'getLoan',
+    stateMutability: 'view',
+    inputs: [{ name: 'loanId', type: 'uint256' }],
