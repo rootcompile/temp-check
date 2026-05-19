@@ -117,3 +117,22 @@
         </section>
       </div>
     )
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {[
+            { to: '/transactions', label: 'Transactions' },
+            { to: '/savings', label: 'Savings' },
+            { to: '/chatbot', label: 'Coach' },
+          ].map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="surface-card px-4 py-3 text-sm font-medium text-surface-800 dark:text-surface-100 hover:border-primary-300 dark:hover:border-primary-500/40 hover:-translate-y-0.5 transition-all duration-200"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}
