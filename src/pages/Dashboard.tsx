@@ -136,3 +136,52 @@
     </div>
   )
 }
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { api } from '../services/api'
+import { useAuth } from '../context/AuthContext'
+import { SpendingDonut, TrendBars } from '../components/charts/OverviewCharts'
+
+interface Account {
+  id: string
+  institutionName?: string
+  accountName?: string
+  currentBalance?: number
+}
+
+interface InsightCategory {
+  category: string
+  spent: number
+  budget: number | null
+}
+
+interface MonthlyTrend {
+  month: string
+  spent: number
+  credits: number
+}
+
+interface InsightsData {
+  totalSpent: number
+  totalBudgeted: number
+  byCategory: InsightCategory[]
+  monthlyTrend?: MonthlyTrend[]
+}
+
+interface Eligibility {
+  riskScore: number
+  decision: string
+  recommendedLimit?: number
+}
+
+const money = (v: number) =>
+  `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
+function Skeleton({ className = '' }: { className?: string }) {
+  return <div className={`rounded-xl skeleton-shimmer ${className}`} />
+}
+
+export default function Dashboard() {
+  const { user } = useAuth()
+  const [accounts, setAccounts] = useState<Account[]>([])
+  const [insights, setInsights] = useState<InsightsData | null>(null)
