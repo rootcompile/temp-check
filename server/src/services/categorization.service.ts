@@ -28,3 +28,55 @@ const RULES: Rule[] = [
   { category: 'Transport', subcategory: 'Tolls', keywords: ['toll', 'ezpass', 'fastrak', 'sunpass'], confidence: 0.95 },
 
   // Shopping
+
+function buildFeatures(input: CategorizeInput): CategorizationFeatures {
+  const merchant = (input.merchantName || '').trim();
+  const desc = (input.description || '').trim();
+  const combined = [merchant, desc].filter(Boolean).join(' ').toLowerCase();
+  const amount = Number(input.amount);
+
+  return {
+    merchantName: merchant,
+    merchantNameLower: merchant.toLowerCase(),
+    merchantTokens: tokenize(merchant),
+    description: desc,
+    descriptionTokens: tokenize(desc),
+    amount,
+    amountAbs: Math.abs(amount),
+    amountBucket: getAmountBucket(amount),
+    isCredit: amount > 0,
+    combinedText: combined,
+  };
+}
+
+/**
+ * Rule-based categorization. Returns ML-ready result.
+ */
+export function categorize(input: CategorizeInput): CategorizationResult {
+  const features = buildFeatures(input);
+  const text = features.combinedText;
+
+  if (!text || text.length < 2) {
+    return {
+      category: 'Other',
+      subcategory: null,
+      confidence: 0.2,
+      method: 'rule',
+      features,
+    };
+  }
+
+  for (const rule of RULES) {
+    if (rule.amountRange) {
+      const [min, max] = rule.amountRange;
+      const abs = features.amountAbs;
+      if (features.isCredit && (abs < min || abs > max)) continue;
+    }
+
+    const matched = rule.keywords.some((kw) => text.includes(kw.toLowerCase()));
+    if (matched) {
+      return {
+        category: rule.category,
+        subcategory: rule.subcategory ?? null,
+        confidence: rule.confidence,
+        method: 'rule',
