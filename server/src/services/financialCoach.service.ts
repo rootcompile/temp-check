@@ -52,3 +52,38 @@
   let rawMessage = '';
   let loopCount = 0;
   const maxToolLoops = 5;
+  history: { role: string; content: string }[] = []
+): Promise<CoachResponse> {
+  const apiKey = env.openai?.apiKey ?? process.env.OPENAI_API_KEY;
+  if (!apiKey || apiKey.length < 10) {
+    return {
+      message:
+        'The AI financial coach is not configured. Please set OPENAI_API_KEY in your environment to enable this feature.',
+      disclaimer:
+        'This is educational information only, not financial advice. Consult a licensed advisor for decisions about your money.',
+      sourcesUsed: [],
+    };
+  }
+
+  const openai = new OpenAI({ apiKey });
+
+  const startOfMonth = new Date();
+  startOfMonth.setDate(1);
+  startOfMonth.setHours(0, 0, 0, 0);
+
+  const ninetyDaysAgo = new Date();
+  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+
+  const [budgets, transactionsForSpending, accountAgg] = await Promise.all([
+    prisma.budget.findMany({
+      where: { userId, startDate: { lte: new Date() }, OR: [{ endDate: null }, { endDate: { gte: new Date() } }] },
+      select: { category: true, amount: true },
+    }),
+    prisma.transaction.findMany({
+      where: {
+        account: { userId },
+        date: { gte: ninetyDaysAgo },
+        amount: { lt: 0 },
+      },
+      select: { category: true, amount: true, date: true },
+    }),
