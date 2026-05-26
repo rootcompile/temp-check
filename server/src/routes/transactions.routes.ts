@@ -63,3 +63,34 @@ router.post('/', validate(createValidation), async (req, res, next) => {
     }
 
     const tx = await prisma.transaction.create({
+import { Router } from 'express';
+import { body, param, query } from 'express-validator';
+import { prisma } from '../lib/prisma.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { validate } from '../middleware/validate.middleware.js';
+import { AppError } from '../middleware/error.middleware.js';
+import { recordFeedback } from '../services/categorizationFeedback.service.js';
+import { categorize } from '../services/categorization.service.js';
+
+const router = Router();
+router.use(authenticate);
+
+const createValidation = [
+  body('accountId').isUUID().withMessage('Valid account ID required'),
+  body('amount').isFloat().withMessage('Valid amount required'),
+  body('date').isISO8601().withMessage('Valid date required'),
+  body('name').optional().trim().isLength({ max: 255 }),
+  body('merchantName').optional().trim().isLength({ max: 255 }),
+  body('category').optional().trim().isLength({ max: 100 }),
+  body('subcategory').optional().trim().isLength({ max: 100 }),
+  body('notes').optional().trim().isLength({ max: 1000 }),
+];
+
+const listValidation = [
+  query('accountId').optional().isUUID(),
+  query('startDate').optional().isISO8601(),
+  query('endDate').optional().isISO8601(),
+  query('category').optional().trim(),
+  query('limit').optional().isInt({ min: 1, max: 200 }).toInt(),
+];
+
