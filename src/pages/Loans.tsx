@@ -42,3 +42,56 @@
               </select>
             </div>
             <p className="text-xs text-surface-500">
+  const [eligibilityError, setEligibilityError] = useState<string | null>(null)
+
+  const loadEligibility = () => {
+    setEligibilityLoading(true)
+    setEligibilityError(null)
+    api.get('/loans/eligibility')
+      .then(setEligibility)
+      .catch((err) => {
+        setEligibility(null)
+        setEligibilityError(err instanceof Error ? err.message : "We couldn't load your eligibility. Give it another try.")
+      })
+      .finally(() => setEligibilityLoading(false))
+  }
+
+  const loadLoans = () => {
+    api.get('/loans').then(setLoans).catch(() => setLoans([]))
+  }
+
+  useEffect(() => {
+    loadEligibility()
+    loadLoans()
+  }, [])
+
+  const handleApply = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    setAppliedMsg(null)
+    try {
+      const result = await api.post('/loans/apply', {
+        amount: parseFloat(applyForm.amount),
+        termMonths: parseInt(applyForm.termMonths, 10),
+      })
+      setAppliedMsg(result.message || 'Application submitted.')
+      setApplyForm({ amount: '', termMonths: '12' })
+      loadLoans()
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "We couldn't submit your application. Please try again.")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-bold text-surface-900 dark:text-surface-100">Loans</h1>
+        <Link to="/blockchain" className="text-sm text-primary-600 dark:text-primary-400 hover:underline">
+          On-chain
+        </Link>
+      </div>
+
+      <Card>
+        <p className="text-sm font-medium text-surface-500 mb-2">Where you stand</p>
