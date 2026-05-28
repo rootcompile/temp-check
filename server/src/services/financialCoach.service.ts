@@ -87,3 +87,42 @@
       },
       select: { category: true, amount: true, date: true },
     }),
+import OpenAI from 'openai';
+import { prisma } from '../lib/prisma.js';
+import { env } from '../config/env.js';
+
+const DISCLAIMER =
+  '\n\n---\n*This is educational information only, not financial advice. Consult a licensed advisor for decisions about your money.*';
+
+const SYSTEM_PROMPT = `You are a helpful AI financial coach within the VeriFi AI app. Your role is to provide general guidance only.
+
+## Rules (strict)
+1. NEVER give specific investment recommendations, buy/sell advice, or tax advice.
+2. NEVER guarantee outcomes or returns.
+3. Base advice on the user's anonymized data (budgets, spending by category) when provided.
+4. Be explainable: briefly state why you suggest something (e.g. "Because your spending on X is above your budget...").
+5. Keep answers concise (2–4 short paragraphs). Use bullet points when listing steps.
+6. If you lack context, ask the user to add accounts/budgets or clarify their situation.
+7. Always stay supportive and non-judgmental.
+8. Do NOT output the disclaimer yourself—it is appended automatically.
+9. Use the available tools to fetch real data when users ask about their balance, budgets, spending, or transactions.`;
+
+const TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
+  {
+    type: 'function',
+    function: {
+      name: 'get_account_balance',
+      description: 'Get total balance across all linked accounts',
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_budget_summary',
+      description: 'Get budgets and how much has been spent vs limit for each category this month',
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_spending_by_category',

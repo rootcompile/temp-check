@@ -95,3 +95,45 @@
 
       <Card>
         <p className="text-sm font-medium text-surface-500 mb-2">Where you stand</p>
+        {eligibilityLoading ? (
+          <div className="flex items-center gap-3 py-4">
+            <div className="w-6 h-6 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+            <span className="text-surface-500">Checking your eligibility…</span>
+          </div>
+        ) : eligibilityError ? (
+          <div className="rounded-lg bg-red-50 dark:bg-red-900/20 p-4">
+            <p className="text-sm text-red-600 dark:text-red-400">{eligibilityError}</p>
+            <button onClick={loadEligibility} className="mt-2 text-sm font-medium text-primary-600 hover:underline">Try again</button>
+          </div>
+        ) : eligibility ? (
+          <>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-2xl font-bold text-surface-900 dark:text-surface-100">{eligibility.riskScore}</p>
+                <p className="text-sm text-surface-500">Your risk score (lower is better)</p>
+              </div>
+              <span
+                className={`rounded-full px-3 py-1 text-sm font-medium
+                  ${eligibility.decision === 'approve' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}
+              >
+                {eligibility.decision === 'approve' ? "You're eligible" : 'Not quite there yet'}
+              </span>
+            </div>
+            {eligibility.recommendedLimit && (
+              <p className="mt-3 text-sm text-surface-600 dark:text-surface-400">
+                We suggest up to <strong>${eligibility.recommendedLimit.toLocaleString()}</strong>
+              </p>
+            )}
+            {eligibility.attestation && (
+              <div className="mt-3 rounded-lg border border-surface-100 dark:border-surface-800 p-3 text-xs text-surface-600 dark:text-surface-400 space-y-1">
+                <p className="font-medium text-surface-800 dark:text-surface-200">Score is also on-chain</p>
+                <p className="font-mono">{shortHash(eligibility.attestation.txHash)}</p>
+              </div>
+            )}
+            <div className="mt-4 pt-4 border-t border-surface-100 dark:border-surface-800">
+              <p className="text-xs font-medium text-surface-500 mb-2">Why this score?</p>
+              <ul className="text-xs text-surface-600 dark:text-surface-400 space-y-1">
+                {eligibility.reasonCodes?.slice(0, 5).map((r, i) => (
+                  <li key={i}>{r.code}: {r.description}</li>
+                ))}
+              </ul>
