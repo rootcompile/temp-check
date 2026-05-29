@@ -52,3 +52,65 @@
                   >
                     Sync
                   </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </DataState>
+      </div>
+
+      {linkModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+          <button
+            type="button"
+            className="absolute inset-0 bg-surface-900/45 dark:bg-black/60 backdrop-blur-[2px] animate-fade-in"
+            aria-label="Close"
+            disabled={linking}
+            onClick={() => !linking && setLinkModalOpen(false)}
+          />
+          <div className="relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-white/70 dark:border-surface-700/80 bg-white/95 dark:bg-surface-800/95 backdrop-blur-xl shadow-[0_-8px_40px_-12px_rgba(15,23,42,0.35)] sm:shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)] p-6 sm:p-7 animate-sheet-up sm:animate-sheet-up-desktop safe-area-pb">
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-surface-200 dark:bg-surface-600 sm:hidden" aria-hidden="true" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-300 mb-4">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"
+                />
+              </svg>
+            </div>
+            <h2 id={titleId} className="font-display text-xl font-bold tracking-tight text-surface-900 dark:text-white">
+              Link a bank account
+            </h2>
+            <p className="mt-2 text-sm text-surface-500 dark:text-surface-400 leading-relaxed">
+              This demo connects a sample institution so Home can show balances and spending right away.
+            </p>
+            <div className="mt-6 flex flex-col-reverse sm:flex-row gap-2.5 sm:justify-end">
+              <button
+                type="button"
+                disabled={linking}
+                onClick={() => setLinkModalOpen(false)}
+                className="rounded-xl border border-surface-200 dark:border-surface-600 px-4 py-2.5 text-sm font-medium text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-700 disabled:opacity-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={linking}
+                onClick={handleLink}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 hover:bg-primary-700 dark:bg-primary-500 dark:hover:bg-primary-600 text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60 shadow-[0_10px_24px_-12px_rgba(0,112,199,0.55)] transition-colors"
+              >
+                {linking ? (
+                  <>
+                    <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      />
+                    </svg>
+                    Linking…
+                  </>
+                ) : (
+                  'Confirm link'
