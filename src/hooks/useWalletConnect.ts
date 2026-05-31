@@ -52,3 +52,47 @@ export function useWalletConnect(onSuccess?: () => void) {
       setStage('opening')
       try {
         const provider = wallet.provider as EthereumProvider
+        const accounts = (await provider.request({ method: 'eth_requestAccounts' })) as string[]
+        const rawAddress = accounts[0]
+        if (!rawAddress) {
+          setError('No account selected in wallet.')
+          setStage('idle')
+          return
+        }
+
+        const address = getAddress(rawAddress)
+        current = 'signing'
+        setStage('signing')
+
+        const nonceRes = await fetch('/api/auth/nonce', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ address }),
+        })
+        if (!nonceRes.ok) throw new Error('Failed to get sign-in request')
+        const { nonce } = await nonceRes.json()
+
+        const signature = (await provider.request({
+          method: 'personal_sign',
+          params: [nonce, address],
+        })) as string
+
+        current = 'verifying'
+        setStage('verifying')
+        await loginWithWallet(address, nonce, signature)
+        setStage('done')
+        onSuccess?.()
+      } catch (err) {
+        setError(friendlyError(err, current))
+        setStage('idle')
+      }
+    },
+    [loginWithWallet, onSuccess]
+  )
+
+  const connectSolanaProvider = useCallback(
+    async (wallet: DetectedWallet) => {
+      setError('')
+      let current: ConnectStage = 'opening'
+      setStage('opening')
+      try {
