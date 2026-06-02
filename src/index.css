@@ -1,48 +1,5 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
+    background:
+      radial-gradient(120% 90% at 85% -20%, rgb(255 255 255 / 0.22), transparent 50%),
+      linear-gradient(145deg, #0c8ee9 0%, #0070c7 48%, #054c85 100%);
   }
 }
-
-@layer base {
-  html {
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-  }
-
-  body {
-    @apply antialiased bg-white dark:bg-surface-900 text-surface-900 dark:text-surface-100;
-    font-feature-settings: "rlig" 1, "calt" 1;
-    overflow-x: hidden;
-  }
-
-  #root {
-    min-height: 100dvh;
-    overflow-x: hidden;
-  }
-}
-
-@layer utilities {
-  .safe-area-pb {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-
-  .safe-area-pt {
-    padding-top: env(safe-area-inset-top, 0px);
-  }
-
-  .safe-area-px {
-    padding-left: env(safe-area-inset-left, 0px);
-    padding-right: env(safe-area-inset-right, 0px);
-  }
-
-  .page-pad-x {
-    @apply px-4 sm:px-5 md:px-6;
-  }
