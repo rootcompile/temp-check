@@ -96,3 +96,46 @@ export function useWalletConnect(onSuccess?: () => void) {
       let current: ConnectStage = 'opening'
       setStage('opening')
       try {
+  if (err instanceof Error) {
+    const msg = err.message || ''
+    if (msg.includes('User rejected') || msg.includes('rejected') || msg.includes('denied')) {
+      return stage === 'opening' ? 'Connection cancelled.' : 'Signature cancelled.'
+    }
+    if (msg.includes('sign-in') || msg.includes('nonce') || msg.includes('Failed to get')) {
+      return 'Could not start sign-in. Check your connection and try again.'
+    }
+    if (msg.includes('Wallet sign-in') || msg.includes('verify') || msg.includes('Invalid')) {
+      return 'Could not verify signature. Try again.'
+    }
+    if (msg) return msg
+  }
+  if (stage === 'opening') return 'Could not open wallet.'
+  if (stage === 'signing') return 'Could not get signature.'
+  if (stage === 'verifying') return 'Could not verify sign-in.'
+  return 'Could not connect wallet.'
+}
+
+function collectInjectedEvmProviders(): EthereumProvider[] {
+  const eth = window.ethereum
+  if (!eth) return []
+  if (Array.isArray(eth.providers) && eth.providers.length > 0) {
+    return eth.providers
+  }
+  return [eth]
+}
+
+export function detectInstalledWallets(
+  eip6963: Map<string, { name: string; provider: EthereumProvider }> = new Map()
+): DetectedWallet[] {
+  const wallets: DetectedWallet[] = []
+  const seen = new Set<WalletId>()
+  const injected = collectInjectedEvmProviders()
+
+  const metamask =
+    [...eip6963.entries()].find(
+      ([rdns, w]) => /metamask/i.test(w.name) || /metamask/i.test(rdns)
+    )?.[1]?.provider ??
+    injected.find((p) => p.isMetaMask && !p.isPhantom) ??
+    null
+
+  if (metamask) {
