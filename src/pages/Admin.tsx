@@ -88,3 +88,34 @@
             {users.length === 0 && <p className="py-8 text-center text-surface-500">No users</p>}
           </div>
         ) : tab === 'loans' ? (
+  userId: string
+  riskScore: number
+  decision: string
+  recommendedLimit: string | null
+  createdAt: string
+  user?: { walletAddress?: string | null; email?: string | null; firstName: string | null; lastName: string | null }
+}
+
+interface FraudAlert {
+  id: string
+  userId: string
+  signalType: string
+  severity: string
+  description: string | null
+  createdAt: string
+  user?: { walletAddress?: string | null; email?: string | null }
+}
+
+interface AuditLog {
+  id: string
+  userId: string | null
+  action: string
+  resourceType: string | null
+  resourceId: string | null
+  createdAt: string
+  userEmail?: string
+}
+
+const tabs: { id: Tab; label: string }[] = [
+  { id: 'users', label: 'Users' },
+  { id: 'loans', label: 'Loan Applications' },
