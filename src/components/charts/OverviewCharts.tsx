@@ -41,3 +41,34 @@ export function TrendBars({ data }: { data: TrendPoint[] }) {
         </span>
       </div>
 
+      <div className="flex items-end justify-between gap-2 sm:gap-4 h-36 sm:h-40 min-w-0">
+        {data.map((d) => {
+          const spentH = Math.max(6, (d.spent / max) * 100)
+          const creditH = Math.max(6, (d.credits / max) * 100)
+          return (
+            <div key={d.month} className="flex-1 flex flex-col items-center gap-1.5 sm:gap-2 min-w-0 h-full justify-end">
+              <div className="flex items-end justify-center gap-1 sm:gap-1.5 w-full h-[100px] sm:h-[120px]">
+                <div
+                  className="w-[42%] max-w-[36px] rounded-t-md bg-primary-500/90 transition-colors"
+                  style={{ height: `${spentH}%` }}
+                  title={`Spent ${money(d.spent)}`}
+                />
+                <div
+                  className="w-[42%] max-w-[36px] rounded-t-md bg-emerald-500/90 transition-colors"
+                  style={{ height: `${creditH}%` }}
+                  title={`Credits ${money(d.credits)}`}
+                />
+              </div>
+              <div className="text-center min-w-0 w-full px-0.5">
+                <p className="text-[11px] sm:text-xs font-medium text-surface-700 dark:text-surface-300 truncate">
+                  {d.month}
+                </p>
+                <p className="text-[10px] tabular-nums text-surface-400 truncate">{shortMoney(d.spent)}</p>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

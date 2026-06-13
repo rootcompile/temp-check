@@ -114,3 +114,58 @@
                   </>
                 ) : (
                   'Confirm link'
+import { useEffect, useId, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { api } from '../services/api'
+import { DataState } from '../components/ui/DataState'
+
+interface Account {
+  id: string
+  institutionName: string
+  accountName?: string
+  mask?: string
+  currentBalance: number
+  linkedAt: string
+}
+
+export default function Accounts() {
+  const titleId = useId()
+  const [accounts, setAccounts] = useState<Account[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [linking, setLinking] = useState(false)
+  const [linkError, setLinkError] = useState<string | null>(null)
+  const [justLinked, setJustLinked] = useState(false)
+  const [linkModalOpen, setLinkModalOpen] = useState(false)
+
+  const load = () => {
+    setLoading(true)
+    setError(null)
+    return api
+      .get<Account[]>('/accounts')
+      .then(setAccounts)
+      .catch((err) => {
+        setAccounts([])
+        setError(err instanceof Error ? err.message : 'Could not load accounts.')
+      })
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    load()
+  }, [])
+
+  useEffect(() => {
+    if (!linkModalOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !linking) setLinkModalOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [linkModalOpen, linking])
+
+  const handleLink = async () => {
+    setLinking(true)
+    setLinkError(null)
+    setJustLinked(false)
+    try {
