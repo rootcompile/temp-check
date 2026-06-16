@@ -37,3 +37,34 @@ main().catch((err) => {
   console.log(`BLOCKCHAIN_MODE=live`);
   console.log(`BLOCKCHAIN_RPC_URL=http://127.0.0.1:8545`);
   console.log(`BLOCKCHAIN_CHAIN_ID=${deployment.chainId}`);
+const fs = require('fs');
+const path = require('path');
+const hre = require('hardhat');
+
+async function main() {
+  const [deployer] = await hre.ethers.getSigners();
+  console.log('Deploying with:', deployer.address);
+
+  const Loan = await hre.ethers.getContractFactory('VeriFiLoan');
+  const loan = await Loan.deploy(deployer.address);
+  await loan.waitForDeployment();
+  const loanAddress = await loan.getAddress();
+  console.log('VeriFiLoan:', loanAddress);
+
+  const Attestation = await hre.ethers.getContractFactory('TrustAttestation');
+  const attestation = await Attestation.deploy(deployer.address);
+  await attestation.waitForDeployment();
+  const attestationAddress = await attestation.getAddress();
+  console.log('TrustAttestation:', attestationAddress);
+
+  const network = await hre.ethers.provider.getNetwork();
+  const deployment = {
+    chainId: Number(network.chainId),
+    deployer: deployer.address,
+    contracts: {
+      VeriFiLoan: loanAddress,
+      TrustAttestation: attestationAddress,
+    },
+    deployedAt: new Date().toISOString(),
+  };
+
