@@ -126,3 +126,58 @@ const TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
     type: 'function',
     function: {
       name: 'get_spending_by_category',
+        description: t.merchantName || t.name || 'Unknown',
+        amount: Math.abs(Number(t.amount)),
+        category: t.category,
+      }));
+      return JSON.stringify(list);
+    }
+    default:
+      return JSON.stringify({ error: `Unknown tool: ${name}` });
+  }
+}
+
+function buildFinancialContext(
+  budgets: { category: string; amount: unknown; spent: string }[],
+  spendingByCategory: { category: string | null; total: string }[],
+  totalSpent: string,
+  accountBalance: string
+): string {
+  const lines: string[] = [];
+
+  if (budgets.length > 0) {
+    lines.push('User budgets (this month):');
+    for (const b of budgets) {
+      const spent = parseFloat(b.spent || '0');
+      const limit = Number(b.amount) || 0;
+      const pct = limit > 0 ? ((spent / limit) * 100).toFixed(0) : '—';
+      lines.push(`- ${b.category}: $${limit.toFixed(2)} limit, spent $${spent.toFixed(2)} (${pct}%)`);
+    }
+  } else {
+    lines.push('User has no budgets set.');
+  }
+
+  if (spendingByCategory.length > 0) {
+    lines.push('\nSpending by category (last 90 days):');
+    spendingByCategory.slice(0, 10).forEach((s) => {
+      const cat = s.category || 'Uncategorized';
+      const total = parseFloat(s.total || '0').toFixed(2);
+      lines.push(`- ${cat}: $${total}`);
+    });
+  }
+
+  lines.push(`\nTotal spent (this month): $${parseFloat(totalSpent || '0').toFixed(2)}`);
+  lines.push(`Total account balance (approx): $${parseFloat(accountBalance || '0').toFixed(2)}`);
+
+  return lines.join('\n');
+}
+
+export interface CoachResponse {
+  message: string;
+  disclaimer: string;
+  sourcesUsed: string[];
+}
+
+export async function getCoachResponse(
+  userId: string,
+  userMessage: string,
