@@ -139,3 +139,33 @@ export function detectInstalledWallets(
     null
 
   if (metamask) {
+    wallets.push({
+      id: 'metamask',
+      name: 'MetaMask',
+      detail: '',
+      chain: 'evm',
+      provider: metamask,
+    })
+    seen.add('metamask')
+  }
+
+  const phantomSolana = window.phantom?.solana ?? (window.solana?.isPhantom ? window.solana : undefined)
+  const phantomEvm =
+    window.phantom?.ethereum ??
+    injected.find((p) => p.isPhantom) ??
+    [...eip6963.entries()].find(([rdns, w]) => /phantom/i.test(w.name) || /phantom/i.test(rdns))?.[1]
+      ?.provider ??
+    null
+
+  if (phantomSolana || phantomEvm) {
+    wallets.push({
+      id: 'phantom',
+      name: 'Phantom',
+      detail: '',
+      chain: phantomSolana ? 'solana' : 'evm',
+      provider: (phantomSolana ?? phantomEvm) as EthereumProvider | SolanaProvider,
+    })
+    seen.add('phantom')
+  }
+
+  const coinbase =
