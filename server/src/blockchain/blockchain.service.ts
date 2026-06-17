@@ -98,3 +98,50 @@ export async function createOnChainLoan(input: CreateOnChainLoanInput): Promise<
     address: env.blockchain.loanContractAddress as Hex,
     abi: VeriFiLoanAbi,
     functionName: 'createLoan',
+    args: [
+      toOffChainId(input.loanId),
+      input.borrowerAddress as Hex,
+      toCents(input.amount),
+      toBps(input.interestRatePct),
+      BigInt(input.termMonths),
+      toCents(input.monthlyPayment),
+    ],
+    account: acc,
+    chain: wc.chain,
+  });
+
+  await pc.waitForTransactionReceipt({ hash });
+
+  const onChainId = String(
+    await pc.readContract({
+      address: env.blockchain.loanContractAddress as Hex,
+      abi: VeriFiLoanAbi,
+      functionName: 'offChainIdToLoanId',
+      args: [toOffChainId(input.loanId)],
+    })
+  );
+
+  return {
+    mode: 'live',
+    chainId: env.blockchain.chainId,
+    txHash: hash,
+    contractAddress: env.blockchain.loanContractAddress,
+    onChainId,
+  };
+}
+
+export async function updateOnChainLoanStatus(
+  onChainLoanId: string,
+  action: 'approve' | 'reject' | 'disburse' | 'repay' | 'default'
+): Promise<ChainTxResult | null> {
+  if (env.blockchain.mode === 'off') return null;
+
+  const contractAddress = env.blockchain.loanContractAddress || '0xSimulatedLoanContract';
+  const fnMap = {
+    approve: 'approveLoan',
+    reject: 'rejectLoan',
+    disburse: 'disburseLoan',
+    repay: 'markRepaid',
+    default: 'markDefaulted',
+  } as const;
+
