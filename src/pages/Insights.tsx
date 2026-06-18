@@ -38,3 +38,56 @@
     <div className="space-y-8">
   )
 }
+      <div>
+        <Title className="text-surface-900 dark:text-slate-50">Monthly Insights</Title>
+        <Text className="text-slate-500 dark:text-slate-400 mt-1">{monthName} {insights.year}</Text>
+      </div>
+
+      <Flex flexDirection="row" justifyContent="start" className="flex-wrap gap-6">
+        <Card className="max-w-xs">
+          <Text className="text-slate-500 dark:text-slate-400">Total Spent</Text>
+          <Metric className="text-surface-900 dark:text-slate-50">${insights.totalSpent.toFixed(2)}</Metric>
+        </Card>
+        <Card className="max-w-xs">
+          <Text className="text-slate-500 dark:text-slate-400">Total Budgeted</Text>
+          <Metric className="text-blue-600 dark:text-blue-400">${insights.totalBudgeted.toFixed(2)}</Metric>
+          <Text className={`mt-2 text-sm ${insights.totalSpent > insights.totalBudgeted ? 'text-red-500' : 'text-slate-500 dark:text-slate-400'}`}>
+            {insights.totalBudgeted > 0
+              ? `${((insights.totalSpent / insights.totalBudgeted) * 100).toFixed(0)}% of budget used`
+              : 'No budgets set'}
+          </Text>
+        </Card>
+      </Flex>
+
+      <Card>
+        <Title className="mb-4">Spending trend</Title>
+        {trendData.length > 0 ? (
+          <BarChart
+            data={trendData}
+            index="month"
+            categories={['spent', 'credits']}
+            colors={['blue', 'emerald']}
+            valueFormatter={valueFormatter}
+            showLegend
+            className="h-56"
+          />
+        ) : (
+          <p className="text-slate-500 dark:text-slate-400 py-8 text-center">Connect an account and add transactions to see your trends here.</p>
+        )}
+      </Card>
+
+      <Card>
+        <Title className="mb-4">Spending by category</Title>
+        {donutData.length > 0 ? (
+          <DonutChart
+            data={donutData}
+            index="name"
+            category="value"
+            variant="donut"
+            valueFormatter={valueFormatter}
+            colors={['blue', 'cyan', 'indigo', 'violet', 'fuchsia', 'slate']}
+            className="h-64"
+          />
+        ) : (
+          <p className="text-slate-500 dark:text-slate-400 py-8 text-center">Connect an account to see your spending by category.</p>
+        )}
