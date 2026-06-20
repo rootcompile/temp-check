@@ -65,3 +65,33 @@ router.get('/:id', async (req, res, next) => {
     if (!loan) {
       const { AppError } = await import('../middleware/error.middleware.js');
       throw new AppError(404, "We couldn't find that loan.", 'NOT_FOUND');
+        userId: req.user!.userId,
+        amount: principal,
+        interestRatePct: ratePct,
+        termMonths: term,
+        monthlyPayment: Math.round(monthlyPayment * 100) / 100,
+        status: 'pending',
+      },
+    });
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.userId },
+      select: { walletAddress: true },
+    });
+
+    let onChain: Awaited<ReturnType<typeof createOnChainLoan>> = null;
+    if (user?.walletAddress) {
+      try {
+        onChain = await createOnChainLoan({
+          loanId: loan.id,
+          borrowerAddress: user.walletAddress,
+          amount: loan.amount,
+          interestRatePct: loan.interestRatePct,
+          termMonths: loan.termMonths,
+          monthlyPayment: loan.monthlyPayment,
+        });
+        if (onChain) {
+          await prisma.loan.update({
+            where: { id: loan.id },
+            data: {
+              chainId: onChain.chainId,
