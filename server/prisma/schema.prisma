@@ -57,3 +57,33 @@ model CategorizationFeedback {
   userCategory    String   @map("user_category")
   userSubcategory String?  @map("user_subcategory")
   createdAt       DateTime @default(now()) @map("created_at")
+  details       String?
+  ipAddress     String?  @map("ip_address")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Loan {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  amount          Float    @default(0)
+  interestRatePct Float    @map("interest_rate_pct")
+  termMonths      Int      @map("term_months")
+  monthlyPayment  Float    @map("monthly_payment")
+  status          String   @default("pending")
+  appliedAt       DateTime @default(now()) @map("applied_at")
+  approvedAt      DateTime? @map("approved_at")
+  disbursedAt     DateTime? @map("disbursed_at")
+  // filled after createLoan / status updates
+  chainId           Int?     @map("chain_id")
+  contractAddress   String?  @map("contract_address")
+  onChainLoanId     String?  @map("on_chain_loan_id")
+  createTxHash      String?  @map("create_tx_hash")
+  statusTxHash      String?  @map("status_tx_hash")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
