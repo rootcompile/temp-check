@@ -72,3 +72,38 @@ export function TrendBars({ data }: { data: TrendPoint[] }) {
     </div>
   )
 }
+    offset -= length
+    return slice
+  })
+
+  return (
+    <div className="flex flex-col md:flex-row md:items-center gap-5 md:gap-8 min-w-0">
+      <div className="relative mx-auto md:mx-0 shrink-0 w-[148px] h-[148px] sm:w-[168px] sm:h-[168px]">
+        <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full -rotate-90" aria-hidden="true">
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={stroke}
+            className="text-surface-100 dark:text-surface-700"
+          />
+          {slices.map((s) => (
+            <circle
+              key={s.name}
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              fill="none"
+              stroke={s.color}
+              strokeWidth={stroke}
+              strokeDasharray={s.dash}
+              strokeDashoffset={s.offset}
+              strokeLinecap="butt"
+              className="transition-all duration-700"
+            />
+          ))}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+          <p className="text-xs text-surface-400">Total</p>
