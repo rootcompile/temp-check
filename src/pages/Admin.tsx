@@ -119,3 +119,39 @@ interface AuditLog {
 const tabs: { id: Tab; label: string }[] = [
   { id: 'users', label: 'Users' },
   { id: 'loans', label: 'Loan Applications' },
+  { id: 'risk', label: 'Risk Scores' },
+  { id: 'fraud', label: 'Fraud Alerts' },
+  { id: 'audit', label: 'Audit Log' },
+]
+
+export default function Admin() {
+  const [tab, setTab] = useState<Tab>('users')
+  const [loading, setLoading] = useState(true)
+  const [users, setUsers] = useState<User[]>([])
+  const [loans, setLoans] = useState<Loan[]>([])
+  const [riskScores, setRiskScores] = useState<RiskScore[]>([])
+  const [fraudAlerts, setFraudAlerts] = useState<FraudAlert[]>([])
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
+
+  useEffect(() => {
+    setLoading(true)
+    const load = async () => {
+      try {
+        if (tab === 'users') setUsers(await api.get('/admin/users'))
+        else if (tab === 'loans') setLoans(await api.get('/admin/loans'))
+        else if (tab === 'risk') setRiskScores(await api.get('/admin/risk-scores'))
+        else if (tab === 'fraud') setFraudAlerts(await api.get('/admin/fraud-alerts'))
+        else setAuditLogs(await api.get('/admin/audit-logs'))
+      } catch {
+        // ignore
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
+  }, [tab])
+
+  const formatDate = (d: string) => new Date(d).toLocaleString()
+
+  const updateLoanStatus = async (loanId: string, action: string) => {
+    try {
