@@ -169,3 +169,65 @@ export default function Accounts() {
     setLinkError(null)
     setJustLinked(false)
     try {
+      await api.post('/accounts/link', {})
+      await load()
+      setJustLinked(true)
+      setLinkModalOpen(false)
+    } catch (err) {
+      setLinkError(err instanceof Error ? err.message : 'Could not link account.')
+    } finally {
+      setLinking(false)
+    }
+  }
+
+  const handleSync = async (id: string) => {
+    try {
+      await api.post(`/accounts/${id}/sync`, {})
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sync failed. Try again.')
+    }
+  }
+
+  return (
+    <div className="space-y-5 min-w-0">
+      <header className="space-y-1 animate-login-rise">
+        <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-surface-900 dark:text-white">
+          Accounts
+        </h1>
+        <p className="text-sm text-surface-500 dark:text-surface-400 max-w-md leading-relaxed">
+          Link a bank account to pull balances and transactions into your overview.
+        </p>
+      </header>
+
+      {justLinked && (
+        <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-800/40 bg-gradient-to-br from-emerald-50 to-teal-50/80 dark:from-emerald-950/40 dark:to-teal-950/20 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 animate-success-pop">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            </span>
+            <p className="text-sm text-emerald-800 dark:text-emerald-300 leading-relaxed">
+              Account linked. Your home overview can show spending now.
+            </p>
+          </div>
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-3.5 py-2 shrink-0 shadow-sm hover:-translate-y-0.5 transition-all duration-200"
+          >
+            Back to Home
+          </Link>
+        </div>
+      )}
+
+      {linkError && (
+        <div className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 text-sm px-4 py-3 animate-scale-in">
+          {linkError}
+        </div>
+      )}
+
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 animate-login-rise-delayed">
+        <button
+          type="button"
+          onClick={() => {
