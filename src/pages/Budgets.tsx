@@ -62,3 +62,53 @@
     </div>
   )
 }
+    e.preventDefault()
+    try {
+      await api.post('/budgets', {
+        ...form,
+        amount: parseFloat(form.amount),
+        startDate: new Date().toISOString().split('T')[0],
+        period: 'monthly',
+      })
+      setForm({ name: '', category: '', amount: '' })
+      setShowForm(false)
+      load()
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Something went wrong. Please try again.")
+    }
+  }
+
+  const donutData = insights?.byCategory?.filter((c) => c.spent > 0).map((c) => ({
+    name: c.category || 'Other',
+    value: c.spent,
+  })) ?? []
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24">
+        <div className="w-10 h-10 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mb-4" />
+        <p className="text-surface-500 dark:text-surface-400">Loading your budgets…</p>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-6">
+        <p className="font-medium text-red-700 dark:text-red-300">Oops, something went wrong</p>
+        <p className="text-sm text-red-600 dark:text-red-400 mt-1">{error}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold text-surface-900 dark:text-surface-50">Budgets</h1>
+        <Button size="sm" onClick={() => setShowForm(!showForm)}>
+          {showForm ? 'Cancel' : '+ Add'}
+        </Button>
+      </div>
+
+      {showForm && (
+        <UICard>
