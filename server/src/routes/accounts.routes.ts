@@ -1,27 +1,33 @@
-import { Router } from 'express';
-import { body, param } from 'express-validator';
-import { prisma } from '../lib/prisma.js';
-import { authenticate } from '../middleware/auth.middleware.js';
-import { validate } from '../middleware/validate.middleware.js';
-import { AppError } from '../middleware/error.middleware.js';
+  }
+});
 
-const router = Router();
-router.use(authenticate);
-
-const createValidation = [
-  body('institutionName').trim().notEmpty().withMessage('Institution name required'),
-  body('accountName').optional().trim(),
-  body('accountType').optional().trim(),
-  body('mask').optional().trim().isLength({ max: 10 }),
-];
-
-router.get('/', async (req, res, next) => {
+router.post('/', validate(createValidation), async (req, res, next) => {
   try {
-    const accounts = await prisma.account.findMany({
-      where: { userId: req.user!.userId, isActive: true },
-      orderBy: { linkedAt: 'desc' },
+    const account = await prisma.account.create({
+      data: {
+        userId: req.user!.userId,
+        institutionName: req.body.institutionName,
+        accountName: req.body.accountName,
+        accountType: req.body.accountType ?? 'checking',
+        mask: req.body.mask,
+      },
     });
-    res.json(
-      accounts.map((a) => ({
-        ...a,
-        currentBalance: a.currentBalance == null ? 0 : Number(a.currentBalance),
+    res.status(201).json(account);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/:id', validate([param('id').isUUID()]), async (req, res, next) => {
+  try {
+    const account = await prisma.account.findFirst({
+      where: { id: req.params.id, userId: req.user!.userId },
+    });
+    if (!account) throw new AppError(404, 'Account not found', 'NOT_FOUND');
+    res.json(account);
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;
