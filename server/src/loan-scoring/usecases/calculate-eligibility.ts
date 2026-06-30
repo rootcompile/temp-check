@@ -29,3 +29,64 @@
 
   const result = calculateEligibility(input);
   let attestation: {
+    txHash: string;
+    attestationId: string;
+    contractAddress: string;
+    chainId: number;
+    mode: string;
+  } | null = null;
+
+  if (options.persistResult !== false) {
+    const record = await prisma.loanEligibilityResult.create({
+      data: {
+        userId,
+        riskScore: result.riskScore,
+        decision: result.decision,
+        reasonCodes: JSON.stringify(result.reasonCodes),
+        factors: JSON.stringify(result.factors),
+        recommendedLimit: result.recommendedLimit,
+        modelVersion: result.modelVersion,
+      },
+    });
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { walletAddress: true },
+    });
+
+    if (user?.walletAddress) {
+      try {
+        const chainResult = await attestTrustScore({
+          subjectAddress: user.walletAddress,
+          riskScore: result.riskScore,
+          decision: result.decision,
+          reasonCodes: result.reasonCodes,
+          factors: result.factors,
+          modelVersion: result.modelVersion,
+        });
+        if (chainResult) {
+          await prisma.loanEligibilityResult.update({
+            where: { id: record.id },
+            data: {
+              chainId: chainResult.chainId,
+              attestationContract: chainResult.contractAddress,
+              attestationId: chainResult.onChainId,
+              attestationTxHash: chainResult.txHash,
+            },
+          });
+          attestation = {
+            txHash: chainResult.txHash,
+            attestationId: chainResult.onChainId,
+            contractAddress: chainResult.contractAddress,
+            chainId: chainResult.chainId,
+            mode: chainResult.mode,
+          };
+        }
+      } catch (err) {
+        console.error('attestation failed, score still saved:', err);
+      }
+    }
+  }
+
+  return { ...result, attestation };
+}
