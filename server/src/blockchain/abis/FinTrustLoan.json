@@ -27,3 +27,37 @@
             { "internalType": "uint256", "name": "monthlyPaymentCents", "type": "uint256" },
             { "internalType": "uint8", "name": "status", "type": "uint8" },
             { "internalType": "uint64", "name": "createdAt", "type": "uint64" },
+            { "internalType": "uint64", "name": "approvedAt", "type": "uint64" },
+            { "internalType": "uint64", "name": "disbursedAt", "type": "uint64" }
+          ],
+          "internalType": "struct VeriFiLoan.Loan",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [{ "internalType": "address", "name": "borrower", "type": "address" }],
+      "name": "getBorrowerLoans",
+      "outputs": [{ "internalType": "uint256[]", "name": "", "type": "uint256[]" }],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [{ "internalType": "bytes32", "name": "", "type": "bytes32" }],
+      "name": "offChainIdToLoanId",
+      "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "nextLoanId",
+      "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ]
+}
