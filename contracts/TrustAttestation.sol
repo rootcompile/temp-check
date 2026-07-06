@@ -46,3 +46,34 @@
         if (subject == address(0)) revert InvalidAddress();
         if (riskScore > 100) revert InvalidScore();
 
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+// Risk scores parked against a wallet. New ones just get a higher id; we treat latest as current.
+contract TrustAttestation {
+    struct Attestation {
+        address subject;
+        uint256 riskScore;
+        bytes32 decisionHash;
+        bytes32 factorsHash;
+        string modelVersion;
+        uint64 attestedAt;
+        address attester;
+    }
+
+    address public owner;
+    address public attesterRole;
+    uint256 public nextAttestationId = 1;
+
+    mapping(uint256 => Attestation) public attestations;
+    mapping(address => uint256) public latestAttestationId;
+    mapping(address => uint256[]) private _subjectAttestations;
+
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+    event AttesterUpdated(address indexed previousAttester, address indexed newAttester);
+    event TrustAttested(
+        uint256 indexed attestationId,
+        address indexed subject,
+        uint256 riskScore,
+        bytes32 decisionHash,
+        string modelVersion
