@@ -185,3 +185,65 @@ export default function Dashboard() {
   const { user } = useAuth()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [insights, setInsights] = useState<InsightsData | null>(null)
+  const [eligibility, setEligibility] = useState<Eligibility | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setLoading(true)
+    setError(null)
+    Promise.all([
+      api.get<Account[]>('/accounts').catch(() => [] as Account[]),
+      api.get<InsightsData>('/insights/monthly').catch(() => null),
+      api.get<Eligibility>('/loans/eligibility').catch(() => null),
+    ])
+      .then(([accs, insightData, elig]) => {
+        setAccounts(accs)
+        setInsights(insightData)
+        setEligibility(elig)
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Failed to load.')
+      })
+      .finally(() => setLoading(false))
+  }, [])
+
+  const totalBalance = accounts.reduce((s, a) => s + Number(a.currentBalance ?? 0), 0)
+  const spent = Number(insights?.totalSpent ?? 0)
+  const budgeted = Number(insights?.totalBudgeted ?? 0)
+  const budgetPct = budgeted > 0 ? Math.min(100, Math.round((spent / budgeted) * 100)) : 0
+  const pie =
+    insights?.byCategory?.filter((c) => c.spent > 0).map((c) => ({ name: c.category || 'Other', value: c.spent })) ?? []
+  const trend = insights?.monthlyTrend ?? []
+  const hasAccounts = accounts.length > 0
+  const walletShort = user?.walletAddress
+    ? `${user.walletAddress.slice(0, 6)}…${user.walletAddress.slice(-4)}`
+    : null
+
+  if (loading) {
+    return (
+      <div className="space-y-5 min-w-0 animate-fade-in">
+        <div className="flex justify-between gap-3">
+          <Skeleton className="h-7 w-24" />
+          <Skeleton className="h-5 w-28" />
+        </div>
+        <Skeleton className="h-36 w-full rounded-2xl" />
+        <div className="grid grid-cols-2 gap-3">
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
+        </div>
+        <Skeleton className="h-48 w-full rounded-2xl" />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-2xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-4 animate-scale-in">
+        <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+      </div>
+    )
+  }
+
+  if (!hasAccounts) {
+    return (
