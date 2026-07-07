@@ -155,3 +155,53 @@ export default function Admin() {
 
   const updateLoanStatus = async (loanId: string, action: string) => {
     try {
+                      <div className="flex flex-wrap gap-1">
+                        {l.status === 'pending' && (
+                          <>
+                            <button onClick={() => updateLoanStatus(l.id, 'approve')} className="text-xs px-2 py-1 rounded bg-green-100 text-green-700 hover:bg-green-200">Approve</button>
+                            <button onClick={() => updateLoanStatus(l.id, 'reject')} className="text-xs px-2 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200">Reject</button>
+                          </>
+                        )}
+                        {l.status === 'approved' && (
+                          <button onClick={() => updateLoanStatus(l.id, 'disburse')} className="text-xs px-2 py-1 rounded bg-primary-100 text-primary-700 hover:bg-primary-200">Disburse</button>
+                        )}
+                        {l.status === 'disbursed' && (
+                          <>
+                            <button onClick={() => updateLoanStatus(l.id, 'repay')} className="text-xs px-2 py-1 rounded bg-green-100 text-green-700 hover:bg-green-200">Repaid</button>
+                            <button onClick={() => updateLoanStatus(l.id, 'default')} className="text-xs px-2 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200">Default</button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {loans.length === 0 && <p className="py-8 text-center text-surface-500">No loan applications</p>}
+          </div>
+        ) : tab === 'risk' ? (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-surface-100 bg-surface-50">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">User</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Risk Score</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Decision</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Limit</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {riskScores.map((r) => (
+                  <tr key={r.id} className="border-b border-surface-50 last:border-0">
+                    <td className="px-4 py-3 text-sm text-surface-900 font-mono text-xs">{r.user ? userLabel(r.user) : r.userId}</td>
+                    <td className="px-4 py-3">
+                      <span className={`font-semibold ${r.riskScore <= 40 ? 'text-green-600' : r.riskScore <= 60 ? 'text-amber-600' : 'text-red-600'}`}>
+                        {r.riskScore}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.decision === 'approve' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                        {r.decision}
+                      </span>
+                    </td>
