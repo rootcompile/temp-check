@@ -95,3 +95,40 @@ router.get('/:id', async (req, res, next) => {
             where: { id: loan.id },
             data: {
               chainId: onChain.chainId,
+  if (annualRatePct === 0) return principal / termMonths;
+  const monthlyRate = annualRatePct / 100 / 12;
+  return (principal * monthlyRate * Math.pow(1 + monthlyRate, termMonths)) /
+    (Math.pow(1 + monthlyRate, termMonths) - 1);
+}
+
+router.get('/eligibility', validate(eligibilityQueryValidation), async (req, res, next) => {
+  try {
+    const override = req.query.monthlyIncomeOverride ? parseFloat(String(req.query.monthlyIncomeOverride)) : undefined;
+    const result = await scoreLoanEligibility(req.user!.userId, { monthlyIncomeOverride: override });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/eligibility', validate(eligibilityBodyValidation), async (req, res, next) => {
+  try {
+    const override = req.body.monthlyIncomeOverride ? parseFloat(req.body.monthlyIncomeOverride) : undefined;
+    const result = await scoreLoanEligibility(req.user!.userId, { monthlyIncomeOverride: override });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/apply', validate(applyValidation), async (req, res, next) => {
+  try {
+    const { amount, termMonths } = req.body;
+    const principal = parseFloat(amount);
+    const term = parseInt(termMonths, 10);
+
+    const ratePct = 12.99;
+    const monthlyPayment = calculateMonthlyPayment(principal, ratePct, term);
+
+    const loan = await prisma.loan.create({
+      data: {
