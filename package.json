@@ -3,3 +3,31 @@
     "wait-on": "^8.0.1"
   }
 }
+{
+  "name": "VeriFi AI",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:frontend\" ",
+    "dev:frontend": "vite",
+    "dev:server": "cd server && npx prisma generate && tsx watch src/index.ts",
+    "build": "npm run build:server && tsc -b && vite build",
+    "build:frontend": "tsc -b && vite build",
+    "build:server": "cd server && npx prisma generate && tsc",
+    "lint": "eslint .",
+    "test": "echo \"No tests configured\" && exit 0",
+    "preview": "vite preview",
+    "db:migrate": "cd server && prisma migrate dev",
+    "db:push": "cd server && prisma db push",
+    "db:migrate:prod": "cd server && prisma migrate deploy",
+    "db:seed": "cd server && tsx prisma/seed.ts",
+    "db:studio": "cd server && prisma studio",
+    "start": "cd server && node dist/index.js",
+    "contracts:install": "cd contracts && npm install",
+    "contracts:compile": "cd contracts && npx hardhat compile",
+    "contracts:test": "cd contracts && npx hardhat test",
+    "contracts:node": "cd contracts && npx hardhat node",
+    "contracts:deploy": "cd contracts && npx hardhat run scripts/deploy.cjs --network localhost"
+  },
+  "dependencies": {
