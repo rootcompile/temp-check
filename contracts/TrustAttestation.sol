@@ -77,3 +77,7 @@ contract TrustAttestation {
         uint256 riskScore,
         bytes32 decisionHash,
         string modelVersion
+    function getSubjectAttestations(address subject) external view returns (uint256[] memory) {
+        return _subjectAttestations[subject];
+    }
+}
