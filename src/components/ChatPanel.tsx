@@ -48,3 +48,12 @@
           {messages.map((msg, i) => (
             <div
               key={i}
+            className="rounded-xl bg-primary-600 hover:bg-primary-700 dark:bg-primary-500 dark:hover:bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-45 shadow-[0_8px_20px_-10px_rgba(0,112,199,0.55)] transition-colors"
+          >
+            Send
+          </button>
+        </form>
+      </div>
+    </div>
+  )
+}
