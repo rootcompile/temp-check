@@ -205,3 +205,9 @@ export default function Admin() {
                         {r.decision}
                       </span>
                     </td>
+          </div>
+        )}
+      </Card>
+    </div>
+  )
+}
