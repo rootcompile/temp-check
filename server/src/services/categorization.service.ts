@@ -80,3 +80,33 @@ export function categorize(input: CategorizeInput): CategorizationResult {
         subcategory: rule.subcategory ?? null,
         confidence: rule.confidence,
         method: 'rule',
+
+  // Income
+  { category: 'Income', keywords: ['payroll', 'salary', 'direct dep', 'direct deposit', 'deposit', 'income'], confidence: 0.85, amountRange: [0, 100000] },
+
+  // Personal Care
+  { category: 'Personal Care', keywords: ['gym', 'fitness', 'yoga', 'spa', 'salon', 'barber', 'haircut'], confidence: 0.88 },
+
+  // Education
+  { category: 'Education', keywords: ['university', 'college', 'school', 'tuition', 'coursera', 'udemy', 'edx'], confidence: 0.9 },
+
+  // Transfer
+  { category: 'Transfer', keywords: ['transfer', 'zelle', 'venmo', 'paypal', 'cash app'], confidence: 0.75 },
+];
+
+function getAmountBucket(amount: number): string {
+  const abs = Math.abs(amount);
+  if (abs < 10) return '0-10';
+  if (abs < 50) return '10-50';
+  if (abs < 100) return '50-100';
+  if (abs < 500) return '100-500';
+  return '500+';
+}
+
+function tokenize(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^\w\s]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length > 1);
+}
