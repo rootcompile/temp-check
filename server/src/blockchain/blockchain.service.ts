@@ -145,3 +145,66 @@ export async function updateOnChainLoanStatus(
     default: 'markDefaulted',
   } as const;
 
+import {
+  createPublicClient,
+  createWalletClient,
+  http,
+  keccak256,
+  stringToHex,
+  type Hex,
+  type PublicClient,
+  type WalletClient,
+  type Account,
+} from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+import { hardhat } from 'viem/chains';
+import { VeriFiLoanAbi, trustAttestationAbi } from './abis.js';
+import { env } from '../config/env.js';
+
+export type BlockchainMode = 'off' | 'simulation' | 'live';
+
+export interface ChainTxResult {
+  mode: BlockchainMode;
+  chainId: number;
+  txHash: Hex;
+  contractAddress: string;
+  onChainId: string;
+}
+
+export interface CreateOnChainLoanInput {
+  loanId: string;
+  borrowerAddress: string;
+  amount: number;
+  interestRatePct: number;
+  termMonths: number;
+  monthlyPayment: number;
+}
+
+export interface AttestTrustInput {
+  subjectAddress: string;
+  riskScore: number;
+  decision: string;
+  reasonCodes: unknown;
+  factors: unknown;
+  modelVersion: string;
+}
+
+function simulateTxHash(seed: string): Hex {
+  return keccak256(stringToHex(`VeriFi-sim:${seed}:${Date.now()}`));
+}
+
+function toOffChainId(loanUuid: string): Hex {
+  return keccak256(stringToHex(loanUuid));
+}
+
+function toCents(amount: number): bigint {
+  return BigInt(Math.round(amount * 100));
+}
+
+function toBps(ratePct: number): bigint {
+  return BigInt(Math.round(ratePct * 100));
+}
+
+function isEvmAddress(address: string): boolean {
+  return /^0x[a-fA-F0-9]{40}$/.test(address);
+}
