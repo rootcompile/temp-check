@@ -169,3 +169,35 @@ export function detectInstalledWallets(
   }
 
   const coinbase =
+    window.coinbaseWalletExtension ??
+    injected.find((p) => p.isCoinbaseWallet) ??
+    [...eip6963.entries()].find(([rdns, w]) => /coinbase/i.test(w.name) || /coinbase/i.test(rdns))?.[1]
+      ?.provider ??
+    null
+
+  if (coinbase && !seen.has('coinbase')) {
+    wallets.push({
+      id: 'coinbase',
+      name: 'Coinbase Wallet',
+      detail: '',
+      chain: 'evm',
+      provider: coinbase,
+    })
+    seen.add('coinbase')
+  }
+
+  for (const [rdns, entry] of eip6963) {
+    const lower = `${rdns} ${entry.name}`.toLowerCase()
+    if (lower.includes('metamask') || lower.includes('phantom') || lower.includes('coinbase')) continue
+    if (wallets.some((w) => w.provider === entry.provider)) continue
+    wallets.push({
+      id: 'injected-evm',
+      name: entry.name,
+      detail: '',
+      chain: 'evm',
+      provider: entry.provider,
+    })
+  }
+
+  if (wallets.length === 0 && window.ethereum) {
+    wallets.push({
