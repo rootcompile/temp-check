@@ -59,3 +59,34 @@ function computeIncomeScore(monthlyIncome: number, reasonCodes: ReasonCode[]): n
 function computeSpendingScore(
   spending: EligibilityInput['spendingBehavior'],
   income: number,
+  } else if (stability.incomeVariancePct > 30) {
+    reasonCodes.push({ ...REASON_CODES.UNSTABLE_CASHFLOW, description: REASON_CODES.UNSTABLE_CASHFLOW.description });
+    score -= 20;
+  }
+
+  if ((stability.negativeBalanceDays ?? 0) > 0) {
+    reasonCodes.push({ ...REASON_CODES.NEGATIVE_BALANCE, description: REASON_CODES.NEGATIVE_BALANCE.description });
+    score -= 15 * Math.min(5, stability.negativeBalanceDays);
+  }
+
+  return Math.max(0, Math.min(100, score));
+}
+
+function computeRecommendedLimit(riskScore: number, monthlyIncome: number): number {
+  const maxByIncome = monthlyIncome * 0.25;
+  const maxByRisk = 5000 - (riskScore / 100) * 3000;
+  return Math.round(Math.min(5000, Math.max(500, Math.min(maxByIncome, maxByRisk))));
+}
+
+function buildResult(
+  riskScore: number,
+  decision: EligibilityResult['decision'],
+  factors: ScoreFactors,
+  reasonCodes: ReasonCode[],
+  recommendedLimit?: number
+): EligibilityResult {
+  return {
+    riskScore,
+    decision,
+    reasonCodes,
+    factors,
