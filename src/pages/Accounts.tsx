@@ -231,3 +231,12 @@ export default function Accounts() {
         <button
           type="button"
           onClick={() => {
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
