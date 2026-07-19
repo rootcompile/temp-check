@@ -110,3 +110,36 @@ function tokenize(text: string): string[] {
     .split(/\s+/)
     .filter((t) => t.length > 1);
 }
+  { category: 'Shopping', subcategory: 'Online', keywords: ['amazon', 'ebay', 'etsy', 'aliexpress'], confidence: 0.9 },
+  { category: 'Shopping', subcategory: 'Clothing', keywords: ['nike', 'adidas', 'zara', 'h&m', 'gap', 'old navy', 'nordstrom', 'macys'], confidence: 0.9 },
+  { category: 'Shopping', subcategory: 'Electronics', keywords: ['apple ', 'best buy', 'newegg', 'microcenter'], confidence: 0.92 },
+  { category: 'Shopping', subcategory: 'General', keywords: ['target', 'walmart', 'costco', 'home depot', 'lowes', 'ikea'], confidence: 0.75 },
+
+  // Entertainment
+  { category: 'Entertainment', subcategory: 'Streaming', keywords: ['netflix', 'spotify', 'disney', 'hulu', 'hbo', 'paramount', 'youtube', 'prime video'], confidence: 0.98 },
+  { category: 'Entertainment', subcategory: 'Movies', keywords: ['amc', 'regal', 'cinemark', 'movie', 'theater'], confidence: 0.92 },
+  { category: 'Entertainment', subcategory: 'Events', keywords: ['ticketmaster', 'eventbrite', 'stubhub', 'concert', 'show'], confidence: 0.88 },
+  { category: 'Entertainment', subcategory: 'Games', keywords: ['steam', 'playstation', 'xbox', 'nintendo', 'epic games'], confidence: 0.95 },
+
+  // Utilities
+  { category: 'Utilities', subcategory: 'Electric', keywords: ['electric', 'electricity', 'pge', 'coned', 'duke energy'], confidence: 0.95 },
+  { category: 'Utilities', subcategory: 'Gas', keywords: ['gas utility', 'natural gas', 'gas bill'], confidence: 0.9 },
+  { category: 'Utilities', subcategory: 'Water', keywords: ['water bill', 'water utility'], confidence: 0.95 },
+  { category: 'Utilities', subcategory: 'Internet', keywords: ['comcast', 'verizon fios', 'at&t', 'spectrum', 'xfinity', 'internet'], confidence: 0.9 },
+  { category: 'Utilities', subcategory: 'Phone', keywords: ['verizon', 'at&t', 't-mobile', 'sprint', 'mobile bill', 'phone bill'], confidence: 0.9 },
+
+  // Healthcare
+  { category: 'Healthcare', subcategory: 'Pharmacy', keywords: ['cvs', 'walgreens', 'rite aid', 'pharmacy'], confidence: 0.9 },
+  { category: 'Healthcare', subcategory: 'Doctor', keywords: ['doctor', 'medical', 'hospital', 'clinic', 'physician'], confidence: 0.85 },
+  { category: 'Healthcare', subcategory: 'Dental', keywords: ['dental', 'dentist'], confidence: 0.95 },
+  { category: 'Healthcare', subcategory: 'Insurance', keywords: ['health insurance', 'medical insurance'], confidence: 0.9 },
+
+  // Subscriptions
+  { category: 'Subscriptions', keywords: ['subscription', 'monthly', 'annual plan', 'membership'], confidence: 0.7 },
+
+  // Insurance
+  { category: 'Insurance', keywords: ['insurance', 'geico', 'state farm', 'allstate', 'progressive', 'liberty mutual'], confidence: 0.92 },
+
+  // Fees & Charges
+  { category: 'Fees & Charges', keywords: ['fee', 'charge', 'overdraft', 'atm', 'service charge'], confidence: 0.85 },
+  { category: 'Fees & Charges', subcategory: 'ATM', keywords: ['atm fee', 'atm withdrawal'], confidence: 0.95 },
