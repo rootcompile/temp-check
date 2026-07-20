@@ -143,3 +143,59 @@ function tokenize(text: string): string[] {
   // Fees & Charges
   { category: 'Fees & Charges', keywords: ['fee', 'charge', 'overdraft', 'atm', 'service charge'], confidence: 0.85 },
   { category: 'Fees & Charges', subcategory: 'ATM', keywords: ['atm fee', 'atm withdrawal'], confidence: 0.95 },
+export const CATEGORIES = [
+  'Food',
+  'Rent',
+  'Transport',
+  'Shopping',
+  'Entertainment',
+  'Utilities',
+  'Healthcare',
+  'Income',
+  'Transfer',
+  'Personal Care',
+  'Education',
+  'Subscriptions',
+  'Insurance',
+  'Fees & Charges',
+  'Other',
+] as const;
+
+export type Category = (typeof CATEGORIES)[number];
+
+export const SUBCATEGORIES: Partial<Record<Category, string[]>> = {
+  Food: ['Restaurants', 'Groceries', 'Coffee', 'Alcohol', 'Fast Food'],
+  Transport: ['Fuel', 'Transit', 'Parking', 'Rideshare', 'Tolls'],
+  Shopping: ['Clothing', 'Electronics', 'Home', 'Online', 'General'],
+  Entertainment: ['Streaming', 'Movies', 'Events', 'Games', 'Hobbies'],
+  Utilities: ['Electric', 'Gas', 'Water', 'Internet', 'Phone'],
+  Healthcare: ['Pharmacy', 'Doctor', 'Dental', 'Vision', 'Insurance'],
+  Subscriptions: ['Streaming', 'Software', 'Memberships', 'News'],
+};
+
+export interface CategorizeInput {
+  merchantName: string;
+  amount: number;
+  description?: string;
+}
+
+export interface CategorizationFeatures {
+  merchantName: string;
+  merchantNameLower: string;
+  merchantTokens: string[];
+  description: string;
+  descriptionTokens: string[];
+  amount: number;
+  amountAbs: number;
+  amountBucket: string;
+  isCredit: boolean;
+  combinedText: string;
+}
+
+export interface CategorizationResult {
+  category: Category;
+  subcategory: string | null;
+  confidence: number;
+  method: 'rule' | 'feedback' | 'ml';
+  features: CategorizationFeatures;
+  matchedRule?: string;
