@@ -132,3 +132,63 @@ router.post('/apply', validate(applyValidation), async (req, res, next) => {
 
     const loan = await prisma.loan.create({
       data: {
+import { body, query } from 'express-validator';
+import { Router } from 'express';
+import { prisma } from '../lib/prisma.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { validate } from '../middleware/validate.middleware.js';
+import { scoreLoanEligibility } from '../loan-scoring/index.js';
+import { logAudit } from '../services/audit.service.js';
+import { createOnChainLoan } from '../blockchain/blockchain.service.js';
+
+const router = Router();
+router.use(authenticate);
+
+const eligibilityBodyValidation = [body('monthlyIncomeOverride').optional().isFloat({ min: 0 })];
+const eligibilityQueryValidation = [query('monthlyIncomeOverride').optional().isFloat({ min: 0 })];
+
+const applyValidation = [
+  body('amount').isFloat({ min: 100, max: 50000 }).withMessage('Loan amount should be between $100 and $50,000'),
+  body('termMonths').isInt({ min: 1, max: 60 }).withMessage('Please choose a term between 1 and 60 months'),
+];
+
+function toNum(value: unknown): number {
+  if (value == null) return 0;
+  if (typeof value === 'number') return value;
+  if (typeof value === 'object' && value !== null && 'toNumber' in value && typeof (value as { toNumber: () => number }).toNumber === 'function') {
+    return (value as { toNumber: () => number }).toNumber();
+  }
+  return Number(value);
+}
+
+function serializeLoan(loan: {
+  id: string
+  amount: unknown
+  interestRatePct: unknown
+  termMonths: number
+  monthlyPayment: unknown
+  status: string
+  appliedAt: Date
+  chainId?: number | null
+  contractAddress?: string | null
+  onChainLoanId?: string | null
+  createTxHash?: string | null
+  statusTxHash?: string | null
+}) {
+  return {
+    id: loan.id,
+    amount: toNum(loan.amount),
+    interestRatePct: toNum(loan.interestRatePct),
+    termMonths: loan.termMonths,
+    monthlyPayment: toNum(loan.monthlyPayment),
+    status: loan.status,
+    appliedAt: loan.appliedAt,
+    chainId: loan.chainId ?? null,
+    contractAddress: loan.contractAddress ?? null,
+    onChainLoanId: loan.onChainLoanId ?? null,
+    createTxHash: loan.createTxHash ?? null,
+    statusTxHash: loan.statusTxHash ?? null,
+  };
+}
+
+function calculateMonthlyPayment(principal: number, annualRatePct: number, termMonths: number): number {
