@@ -211,3 +211,67 @@ export default function Admin() {
     </div>
   )
 }
+                    <td className="px-4 py-3 text-sm">{r.recommendedLimit ? `$${Number(r.recommendedLimit).toLocaleString()}` : '—'}</td>
+                    <td className="px-4 py-3 text-sm text-surface-500">{formatDate(r.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {riskScores.length === 0 && <p className="py-8 text-center text-surface-500">No risk scores</p>}
+          </div>
+        ) : tab === 'fraud' ? (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-surface-100 bg-surface-50">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">User</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Type</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Severity</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Description</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fraudAlerts.map((f) => (
+                  <tr key={f.id} className="border-b border-surface-50 last:border-0">
+                    <td className="px-4 py-3 text-sm text-surface-900 font-mono text-xs">{f.user ? userLabel(f.user) : f.userId}</td>
+                    <td className="px-4 py-3 text-sm font-medium">{f.signalType}</td>
+                    <td className="px-4 py-3">
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                        f.severity === 'critical' ? 'bg-red-100 text-red-700' :
+                        f.severity === 'high' ? 'bg-orange-100 text-orange-700' :
+                        f.severity === 'medium' ? 'bg-amber-100 text-amber-700' :
+                        'bg-surface-100 text-surface-600'
+                      }`}>{f.severity}</span>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-surface-600 max-w-xs truncate">{f.description ?? '—'}</td>
+                    <td className="px-4 py-3 text-sm text-surface-500">{formatDate(f.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {fraudAlerts.length === 0 && <p className="py-8 text-center text-surface-500">No fraud alerts</p>}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-surface-100 bg-surface-50">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Time</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">User</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Action</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Resource</th>
+                </tr>
+              </thead>
+              <tbody>
+                {auditLogs.map((l) => (
+                  <tr key={l.id} className="border-b border-surface-50 last:border-0">
+                    <td className="px-4 py-3 text-sm text-surface-500">{formatDate(l.createdAt)}</td>
+                    <td className="px-4 py-3 text-sm text-surface-700">{(l as AuditLog & { userEmail?: string }).userEmail ?? l.userId ?? '—'}</td>
+                    <td className="px-4 py-3 text-sm font-medium">{l.action}</td>
+                    <td className="px-4 py-3 text-sm text-surface-600">{l.resourceType ?? '—'} {l.resourceId ?? ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {auditLogs.length === 0 && <p className="py-8 text-center text-surface-500">No audit logs</p>}
