@@ -57,3 +57,45 @@
     </div>
   )
 }
+import { useEffect, useId, useRef, useState } from 'react'
+import { api } from '../services/api'
+
+interface Message {
+  role: string
+  content: string
+}
+
+export function ChatPanel({ onClose }: { onClose: () => void }) {
+  const titleId = useId()
+  const [messages, setMessages] = useState<Message[]>([])
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const bottomRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
+
+  useEffect(() => {
+    const t = window.setTimeout(() => inputRef.current?.focus(), 180)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.clearTimeout(t)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [onClose])
+
+  const send = async () => {
+    if (!input.trim() || loading) return
+    const userMsg = input.trim()
+    setInput('')
+    setMessages((m) => [...m, { role: 'user', content: userMsg }])
+    setLoading(true)
+    try {
+      const history = messages.map(({ role, content }) => ({ role, content }))
+      const res = (await api.post('/coach/chat', { message: userMsg, history })) as { message: string }
+      setMessages((m) => [...m, { role: 'assistant', content: res.message }])
