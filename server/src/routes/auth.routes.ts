@@ -25,3 +25,21 @@
 router.get('/me', authenticate, async (req, res, next) => {
   try {
     const user = await prisma.user.findUnique({
+      where: { id: req.user!.userId },
+      select: { id: true, walletAddress: true, email: true, firstName: true, lastName: true, role: true },
+    });
+    if (!user) throw new AppError(404, 'User not found', 'NOT_FOUND');
+    res.json({
+      id: user.id,
+      walletAddress: user.walletAddress,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      role: user.role,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;
