@@ -181,3 +181,42 @@ export interface CoachResponse {
 export async function getCoachResponse(
   userId: string,
   userMessage: string,
+      description: 'Get spending totals by category. Optional: limit to a specific category or time range (e.g. last 7 days, this month).',
+      parameters: {
+        type: 'object',
+        properties: {
+          category: { type: 'string', description: 'Filter by category name, e.g. "Groceries"' },
+          days: { type: 'number', description: 'Last N days (default: 30)' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_recent_transactions',
+      description: 'Get recent transactions. Use when user asks what they spent on, latest purchases, etc.',
+      parameters: {
+        type: 'object',
+        properties: {
+          limit: { type: 'number', description: 'Max number of transactions (default 10, max 20)' },
+          category: { type: 'string', description: 'Filter by category' },
+        },
+      },
+    },
+  },
+];
+
+async function runTool(name: string, args: Record<string, unknown>, userId: string): Promise<string> {
+  const startOfMonth = new Date();
+  startOfMonth.setDate(1);
+  startOfMonth.setHours(0, 0, 0, 0);
+
+  switch (name) {
+    case 'get_account_balance': {
+      const agg = await prisma.account.aggregate({
+        where: { userId, isActive: true },
+        _sum: { currentBalance: true },
+      });
+      const total = agg._sum.currentBalance ?? 0;
+      return JSON.stringify({ totalBalance: total, currency: 'USD' });
