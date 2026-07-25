@@ -1,47 +1,51 @@
-            </div>
-            <Button variant="secondary" size="sm" className="mt-3" onClick={loadEligibility}>
-              Refresh
-            </Button>
-          </>
-        ) : (
-          <>
-            <p className="text-surface-500 text-sm mb-3">Connect your accounts and add a few transactions so we can see how you're doing.</p>
-            <Button size="sm" onClick={loadEligibility}>Check my eligibility</Button>
-          </>
-        )}
-      </Card>
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Card } from '../components/ui/Card'
+import { Button } from '../components/ui/Button'
+import { Input } from '../components/ui/Input'
+import { api } from '../services/api'
 
-      <Card>
-        <p className="text-sm font-medium text-surface-500 mb-4">Apply for a loan</p>
-        {appliedMsg ? (
-          <div className="space-y-2">
-            <p className="text-green-600 dark:text-green-400 font-medium">{appliedMsg}</p>
-            <Button variant="secondary" size="sm" onClick={() => setAppliedMsg(null)}>Apply again</Button>
-          </div>
-        ) : (
-          <form onSubmit={handleApply} className="space-y-4">
-            <Input
-              label="Loan amount ($)"
-              type="number"
-              value={applyForm.amount}
-              onChange={(v) => setApplyForm((f) => ({ ...f, amount: v }))}
-              placeholder="e.g. 1000"
-              required
-            />
-            <div>
-              <label className="block text-sm font-medium text-surface-500 mb-1.5">Term (months)</label>
-              <select
-                value={applyForm.termMonths}
-                onChange={(e) => setApplyForm((f) => ({ ...f, termMonths: e.target.value }))}
-                className="w-full rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-              >
-                <option value="6">6 months</option>
-                <option value="12">12 months</option>
-                <option value="24">24 months</option>
-                <option value="36">36 months</option>
-              </select>
-            </div>
-            <p className="text-xs text-surface-500">
+interface Eligibility {
+  riskScore: number
+  decision: string
+  reasonCodes: { code: string; description: string }[]
+  recommendedLimit?: number
+  attestation?: {
+    txHash: string
+    attestationId: string
+    contractAddress: string
+    chainId: number
+    mode: string
+  } | null
+}
+
+interface LoanRecord {
+  id: string
+  amount: number
+  status: string
+  termMonths: number
+  monthlyPayment: number
+  interestRatePct: number
+  appliedAt: string
+  chainId?: number | null
+  contractAddress?: string | null
+  onChainLoanId?: string | null
+  createTxHash?: string | null
+  statusTxHash?: string | null
+}
+
+function shortHash(hash?: string | null) {
+  if (!hash) return null
+  return `${hash.slice(0, 10)}…${hash.slice(-6)}`
+}
+
+export default function Loans() {
+  const [eligibility, setEligibility] = useState<Eligibility | null>(null)
+  const [loans, setLoans] = useState<LoanRecord[]>([])
+  const [applyForm, setApplyForm] = useState({ amount: '', termMonths: '12' })
+  const [appliedMsg, setAppliedMsg] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [eligibilityLoading, setEligibilityLoading] = useState(true)
   const [eligibilityError, setEligibilityError] = useState<string | null>(null)
 
   const loadEligibility = () => {
@@ -137,3 +141,81 @@
                   <li key={i}>{r.code}: {r.description}</li>
                 ))}
               </ul>
+            </div>
+            <Button variant="secondary" size="sm" className="mt-3" onClick={loadEligibility}>
+              Refresh
+            </Button>
+          </>
+        ) : (
+          <>
+            <p className="text-surface-500 text-sm mb-3">Connect your accounts and add a few transactions so we can see how you're doing.</p>
+            <Button size="sm" onClick={loadEligibility}>Check my eligibility</Button>
+          </>
+        )}
+      </Card>
+
+      <Card>
+        <p className="text-sm font-medium text-surface-500 mb-4">Apply for a loan</p>
+        {appliedMsg ? (
+          <div className="space-y-2">
+            <p className="text-green-600 dark:text-green-400 font-medium">{appliedMsg}</p>
+            <Button variant="secondary" size="sm" onClick={() => setAppliedMsg(null)}>Apply again</Button>
+          </div>
+        ) : (
+          <form onSubmit={handleApply} className="space-y-4">
+            <Input
+              label="Loan amount ($)"
+              type="number"
+              value={applyForm.amount}
+              onChange={(v) => setApplyForm((f) => ({ ...f, amount: v }))}
+              placeholder="e.g. 1000"
+              required
+            />
+            <div>
+              <label className="block text-sm font-medium text-surface-500 mb-1.5">Term (months)</label>
+              <select
+                value={applyForm.termMonths}
+                onChange={(e) => setApplyForm((f) => ({ ...f, termMonths: e.target.value }))}
+                className="w-full rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+              >
+                <option value="6">6 months</option>
+                <option value="12">12 months</option>
+                <option value="24">24 months</option>
+                <option value="36">36 months</option>
+              </select>
+            </div>
+            <p className="text-xs text-surface-500">
+              If you&apos;re on ETH, we&apos;ll also put the loan on-chain when you submit.
+            </p>
+            <Button type="submit" fullWidth disabled={loading}>
+              {loading ? 'Submitting…' : 'Submit application'}
+            </Button>
+          </form>
+        )}
+      </Card>
+
+      {loans.length > 0 && (
+        <Card>
+          <p className="text-sm font-medium text-surface-500 mb-4">Your applications</p>
+          <ul className="space-y-3">
+            {loans.map((loan) => (
+              <li key={loan.id} className="rounded-lg border border-surface-100 dark:border-surface-800 p-3 text-sm">
+                <div className="flex justify-between gap-2">
+                  <span className="font-medium text-surface-900 dark:text-surface-100">
+                    ${loan.amount.toLocaleString()} · {loan.termMonths} mo
+                  </span>
+                  <span className="capitalize text-surface-500">{loan.status}</span>
+                </div>
+                {loan.createTxHash && (
+                  <div className="mt-2 text-xs text-surface-500 font-mono">
+                    <p>chain #{loan.onChainLoanId} · {shortHash(loan.createTxHash)}</p>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </div>
+  )
+}

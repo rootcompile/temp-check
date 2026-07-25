@@ -1,3 +1,61 @@
+import { Router } from 'express';
+import { body, param, query } from 'express-validator';
+import { prisma } from '../lib/prisma.js';
+import { authenticate, requireAdmin } from '../middleware/auth.middleware.js';
+import { validate } from '../middleware/validate.middleware.js';
+import { AppError } from '../middleware/error.middleware.js';
+import { updateOnChainLoanStatus } from '../blockchain/blockchain.service.js';
+import { logAudit } from '../services/audit.service.js';
+
+const router = Router();
+router.use(authenticate);
+router.use(requireAdmin);
+
+router.get('/users', async (_req, res, next) => {
+  try {
+    const users = await prisma.user.findMany({
+      select: { id: true, walletAddress: true, email: true, firstName: true, lastName: true, role: true, isActive: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json(users);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/loans', async (req, res, next) => {
+  try {
+    const { status } = req.query;
+    const where = status ? { status: String(status) } : {};
+    const loans = await prisma.loan.findMany({
+      where,
+      orderBy: { appliedAt: 'desc' },
+      include: {
+        user: { select: { id: true, walletAddress: true, email: true, firstName: true, lastName: true } },
+      },
+    });
+    res.json(loans);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/risk-scores', async (req, res, next) => {
+  try {
+    const limit = Math.min(parseInt(String(req.query.limit || 100), 10) || 100, 500);
+    const results = await prisma.loanEligibilityResult.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    });
+    const withUser = await Promise.all(
+      results.map(async (r) => {
+        const user = await prisma.user.findUnique({
+          where: { id: r.userId },
+          select: { walletAddress: true, email: true, firstName: true, lastName: true },
+        });
+        return {
+          ...r,
+          user,
           reasonCodes: parseJson(r.reasonCodes),
           factors: parseJson(r.factors),
         };
@@ -55,3 +113,64 @@ router.post(
       const action = req.body.action as keyof typeof statusActionMap;
       const mapping = statusActionMap[action];
       const loan = await prisma.loan.findUnique({ where: { id: req.params.id } });
+      if (!loan) throw new AppError(404, 'Loan not found', 'NOT_FOUND');
+
+      let statusTxHash: string | undefined;
+      if (loan.onChainLoanId) {
+        try {
+          const chainResult = await updateOnChainLoanStatus(loan.onChainLoanId, mapping.chainAction);
+          if (chainResult) statusTxHash = chainResult.txHash;
+        } catch (err) {
+          console.error('chain status update failed:', err);
+          throw new AppError(502, "Couldn't update the loan on-chain", 'CHAIN_ERROR');
+        }
+      }
+
+      const updated = await prisma.loan.update({
+        where: { id: loan.id },
+        data: {
+          status: mapping.status,
+          ...(mapping.setApprovedAt ? { approvedAt: new Date() } : {}),
+          ...(action === 'disburse' ? { disbursedAt: new Date() } : {}),
+          ...(statusTxHash ? { statusTxHash } : {}),
+        },
+      });
+
+      await logAudit({
+        userId: req.user!.userId,
+        action: `loan_${action}`,
+        resourceType: 'loan',
+        resourceId: loan.id,
+        details: { status: mapping.status, statusTxHash: statusTxHash ?? null },
+        ipAddress: req.ip,
+      });
+
+      res.json(updated);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.get('/audit-logs', validate([query('limit').optional().isInt({ min: 1, max: 500 }).toInt()]), async (req, res, next) => {
+  try {
+    const limit = Math.min(parseInt(String(req.query.limit || 100), 10) || 100, 500);
+    const logs = await prisma.auditLog.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    });
+    const withUser = await Promise.all(
+      logs.map(async (l) => {
+        const user = l.userId
+          ? await prisma.user.findUnique({ where: { id: l.userId }, select: { email: true, walletAddress: true } })
+          : null;
+        return { ...l, userEmail: user?.email ?? user?.walletAddress, details: parseJson(l.details) };
+      })
+    );
+    res.json(withUser);
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

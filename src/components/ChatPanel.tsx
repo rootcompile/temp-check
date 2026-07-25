@@ -1,3 +1,45 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { api } from '../services/api'
+
+interface Message {
+  role: string
+  content: string
+}
+
+export function ChatPanel({ onClose }: { onClose: () => void }) {
+  const titleId = useId()
+  const [messages, setMessages] = useState<Message[]>([])
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const bottomRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
+
+  useEffect(() => {
+    const t = window.setTimeout(() => inputRef.current?.focus(), 180)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.clearTimeout(t)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [onClose])
+
+  const send = async () => {
+    if (!input.trim() || loading) return
+    const userMsg = input.trim()
+    setInput('')
+    setMessages((m) => [...m, { role: 'user', content: userMsg }])
+    setLoading(true)
+    try {
+      const history = messages.map(({ role, content }) => ({ role, content }))
+      const res = (await api.post('/coach/chat', { message: userMsg, history })) as { message: string }
+      setMessages((m) => [...m, { role: 'assistant', content: res.message }])
     } catch (err) {
       setMessages((m) => [...m, { role: 'assistant', content: err instanceof Error ? err.message : 'Error' }])
     } finally {
@@ -48,6 +90,51 @@
           {messages.map((msg, i) => (
             <div
               key={i}
+              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} animate-login-rise`}
+            >
+              <div
+                className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${
+                  msg.role === 'user'
+                    ? 'bg-primary-600 text-white rounded-br-md'
+                    : 'bg-white dark:bg-surface-700/90 text-surface-900 dark:text-surface-100 border border-surface-100 dark:border-surface-600/80 rounded-bl-md'
+                }`}
+              >
+                {msg.content}
+              </div>
+            </div>
+          ))}
+          {loading && (
+            <div className="flex justify-start animate-fade-in">
+              <div className="rounded-2xl rounded-bl-md bg-white dark:bg-surface-700/90 border border-surface-100 dark:border-surface-600/80 px-3.5 py-2.5 text-sm text-surface-400">
+                <span className="inline-flex gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-surface-400 animate-pulse" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-surface-400 animate-pulse [animation-delay:120ms]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-surface-400 animate-pulse [animation-delay:240ms]" />
+                </span>
+              </div>
+            </div>
+          )}
+          <div ref={bottomRef} />
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            send()
+          }}
+          className="p-3.5 sm:p-4 border-t border-surface-100 dark:border-surface-700/80 flex gap-2 bg-white/90 dark:bg-surface-800/90"
+        >
+          <input
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask the coach…"
+            className="flex-1 rounded-xl border border-surface-200 dark:border-surface-600 bg-surface-50/80 dark:bg-surface-900/50 text-surface-900 dark:text-surface-100 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/25 focus:border-primary-400 transition-shadow"
+            disabled={loading}
+          />
+          <button
+            type="submit"
+            disabled={loading || !input.trim()}
             className="rounded-xl bg-primary-600 hover:bg-primary-700 dark:bg-primary-500 dark:hover:bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-45 shadow-[0_8px_20px_-10px_rgba(0,112,199,0.55)] transition-colors"
           >
             Send
@@ -57,45 +144,3 @@
     </div>
   )
 }
-import { useEffect, useId, useRef, useState } from 'react'
-import { api } from '../services/api'
-
-interface Message {
-  role: string
-  content: string
-}
-
-export function ChatPanel({ onClose }: { onClose: () => void }) {
-  const titleId = useId()
-  const [messages, setMessages] = useState<Message[]>([])
-  const [input, setInput] = useState('')
-  const [loading, setLoading] = useState(false)
-  const bottomRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
-
-  useEffect(() => {
-    const t = window.setTimeout(() => inputRef.current?.focus(), 180)
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.clearTimeout(t)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [onClose])
-
-  const send = async () => {
-    if (!input.trim() || loading) return
-    const userMsg = input.trim()
-    setInput('')
-    setMessages((m) => [...m, { role: 'user', content: userMsg }])
-    setLoading(true)
-    try {
-      const history = messages.map(({ role, content }) => ({ role, content }))
-      const res = (await api.post('/coach/chat', { message: userMsg, history })) as { message: string }
-      setMessages((m) => [...m, { role: 'assistant', content: res.message }])

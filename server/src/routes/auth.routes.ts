@@ -1,3 +1,54 @@
+import { Router } from 'express';
+import { body } from 'express-validator';
+import { prisma } from '../lib/prisma.js';
+import { logAudit } from '../services/audit.service.js';
+import {
+  createNonce,
+  consumeNonce,
+  verifyWalletSignature,
+  findUserByWallet,
+  createWalletUser,
+  signWalletToken,
+} from '../services/walletAuth.service.js';
+import { validate } from '../middleware/validate.middleware.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { AppError } from '../middleware/error.middleware.js';
+
+const router = Router();
+
+const nonceValidation = [body('address').trim().notEmpty().isLength({ min: 32, max: 64 })];
+
+const verifyValidation = [
+  body('address').trim().notEmpty().isLength({ min: 32, max: 64 }),
+  body('message').trim().notEmpty(),
+  body('signature').trim().notEmpty(),
+];
+
+router.post('/nonce', validate(nonceValidation), async (req, res, next) => {
+  try {
+    const address = String(req.body.address).trim();
+    const nonce = createNonce(address);
+    res.json({ nonce });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/verify', validate(verifyValidation), async (req, res, next) => {
+  try {
+    const { address, message, signature } = req.body;
+    const addr = String(address).trim();
+
+    if (!consumeNonce(addr, message)) {
+      throw new AppError(401, 'Invalid or expired nonce', 'INVALID_NONCE');
+    }
+
+    const valid = await verifyWalletSignature(addr, message, signature);
+    if (!valid) {
+      throw new AppError(401, 'Invalid signature', 'INVALID_SIGNATURE');
+    }
+
+    let user = await findUserByWallet(addr);
     if (!user) {
       user = await createWalletUser(addr);
     }

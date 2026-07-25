@@ -1,6 +1,3 @@
-
-  return transactions.length;
-};
 import { v4 as uuidv4 } from 'uuid';
 import { query } from '../config/db.js';
 
@@ -63,3 +60,6 @@ export const syncTransactions = async (accountId: string, daysBack = 90) => {
       [accountId, `mock_txn_${uuidv4()}`, t.amount, t.date, t.name, t.name, cat, subcat]
     );
   }
+
+  return transactions.length;
+};

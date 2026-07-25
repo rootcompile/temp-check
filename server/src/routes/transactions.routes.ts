@@ -1,3 +1,34 @@
+import { Router } from 'express';
+import { body, param, query } from 'express-validator';
+import { prisma } from '../lib/prisma.js';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { validate } from '../middleware/validate.middleware.js';
+import { AppError } from '../middleware/error.middleware.js';
+import { recordFeedback } from '../services/categorizationFeedback.service.js';
+import { categorize } from '../services/categorization.service.js';
+
+const router = Router();
+router.use(authenticate);
+
+const createValidation = [
+  body('accountId').isUUID().withMessage('Valid account ID required'),
+  body('amount').isFloat().withMessage('Valid amount required'),
+  body('date').isISO8601().withMessage('Valid date required'),
+  body('name').optional().trim().isLength({ max: 255 }),
+  body('merchantName').optional().trim().isLength({ max: 255 }),
+  body('category').optional().trim().isLength({ max: 100 }),
+  body('subcategory').optional().trim().isLength({ max: 100 }),
+  body('notes').optional().trim().isLength({ max: 1000 }),
+];
+
+const listValidation = [
+  query('accountId').optional().isUUID(),
+  query('startDate').optional().isISO8601(),
+  query('endDate').optional().isISO8601(),
+  query('category').optional().trim(),
+  query('limit').optional().isInt({ min: 1, max: 200 }).toInt(),
+];
+
 async function checkAccount(userId: string, accountId: string) {
   const acc = await prisma.account.findFirst({ where: { id: accountId, userId } });
   if (!acc) throw new AppError(404, 'Account not found', 'NOT_FOUND');
@@ -63,34 +94,72 @@ router.post('/', validate(createValidation), async (req, res, next) => {
     }
 
     const tx = await prisma.transaction.create({
-import { Router } from 'express';
-import { body, param, query } from 'express-validator';
-import { prisma } from '../lib/prisma.js';
-import { authenticate } from '../middleware/auth.middleware.js';
-import { validate } from '../middleware/validate.middleware.js';
-import { AppError } from '../middleware/error.middleware.js';
-import { recordFeedback } from '../services/categorizationFeedback.service.js';
-import { categorize } from '../services/categorization.service.js';
+      data: {
+        accountId: req.body.accountId,
+        amount: req.body.amount,
+        date: new Date(req.body.date),
+        name: req.body.name,
+        merchantName: req.body.merchantName,
+        category,
+        subcategory,
+        notes: req.body.notes,
+      },
+    });
 
-const router = Router();
-router.use(authenticate);
+    res.status(201).json(tx);
+  } catch (err) {
+    next(err);
+  }
+});
 
-const createValidation = [
-  body('accountId').isUUID().withMessage('Valid account ID required'),
-  body('amount').isFloat().withMessage('Valid amount required'),
-  body('date').isISO8601().withMessage('Valid date required'),
-  body('name').optional().trim().isLength({ max: 255 }),
-  body('merchantName').optional().trim().isLength({ max: 255 }),
+const patchValidation = [
+  param('id').isUUID().withMessage('Valid transaction ID required'),
   body('category').optional().trim().isLength({ max: 100 }),
   body('subcategory').optional().trim().isLength({ max: 100 }),
   body('notes').optional().trim().isLength({ max: 1000 }),
 ];
 
-const listValidation = [
-  query('accountId').optional().isUUID(),
-  query('startDate').optional().isISO8601(),
-  query('endDate').optional().isISO8601(),
-  query('category').optional().trim(),
-  query('limit').optional().isInt({ min: 1, max: 200 }).toInt(),
-];
+router.patch('/:id', validate(patchValidation), async (req, res, next) => {
+  try {
+    const userId = req.user!.userId;
+    const txId = req.params.id;
 
+    const accounts = await prisma.account.findMany({ where: { userId }, select: { id: true } });
+    const accountIds = accounts.map((a) => a.id);
+
+    const existing = await prisma.transaction.findFirst({
+      where: { id: txId, accountId: { in: accountIds } },
+    });
+    if (!existing) throw new AppError(404, 'Transaction not found', 'NOT_FOUND');
+
+    const { category, subcategory, notes } = req.body;
+    const updates: Record<string, unknown> = {};
+    if (category !== undefined) updates.category = category;
+    if (subcategory !== undefined) updates.subcategory = subcategory;
+    if (notes !== undefined) updates.notes = notes;
+
+    const tx = await prisma.transaction.update({
+      where: { id: txId },
+      data: updates,
+    });
+
+    if (category !== undefined && category !== existing.category) {
+      await recordFeedback({
+        userId,
+        transactionId: txId,
+        merchantName: (existing.merchantName || existing.name || 'Unknown').trim(),
+        amount: Number(existing.amount),
+        description: existing.notes ?? undefined,
+        originalCategory: existing.category,
+        userCategory: category,
+        userSubcategory: subcategory ?? null,
+      }).catch(() => {});
+    }
+
+    res.json(tx);
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

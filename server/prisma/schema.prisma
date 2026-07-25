@@ -1,3 +1,34 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String    @id @default(uuid())
+  walletAddress  String?   @unique @map("wallet_address")
+  email          String?   @unique
+  passwordHash   String?   @map("password_hash")
+  firstName      String?   @map("first_name")
+  lastName       String?   @map("last_name")
+  role           String    @default("user")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  accounts     Account[]
+  budgets      Budget[]
+  loans        Loan[]
+}
+
+model Account {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  institutionName String  @map("institution_name")
+  accountName    String?  @map("account_name")
   accountType    String?  @map("account_type")
   mask           String?
   currentBalance Float    @default(0) @map("current_balance")
@@ -57,6 +88,48 @@ model CategorizationFeedback {
   userCategory    String   @map("user_category")
   userSubcategory String?  @map("user_subcategory")
   createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([transactionId])
+  @@index([merchantName])
+}
+
+model FraudSignal {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  signalType  String   @map("signal_type")
+  severity    String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+}
+
+model LoanEligibilityResult {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  riskScore       Int      @map("risk_score")
+  decision        String
+  reasonCodes     String   @map("reason_codes")
+  factors         String
+  recommendedLimit Float?   @map("recommended_limit")
+  modelVersion    String   @map("model_version")
+  // chain fields (filled when we write to the contract)
+  chainId              Int?     @map("chain_id")
+  attestationContract  String?  @map("attestation_contract")
+  attestationId        String?  @map("attestation_id")
+  attestationTxHash    String?  @map("attestation_tx_hash")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  userId        String?  @map("user_id")
+  action        String
+  resourceType  String?  @map("resource_type")
+  resourceId    String?  @map("resource_id")
   details       String?
   ipAddress     String?  @map("ip_address")
   createdAt     DateTime @default(now()) @map("created_at")

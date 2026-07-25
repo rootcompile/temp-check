@@ -1,16 +1,3 @@
-    [userId, cappedScore, JSON.stringify(factors), recommendedLimit]
-  );
-
-  return { score: cappedScore, factors, recommendedLimit };
-};
-
-export const getLatestScore = async (userId: string) => {
-  const result = await query(
-    'SELECT * FROM loan_eligibility WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1',
-    [userId]
-  );
-  return result.rows[0];
-};
 import { query } from '../config/db.js';
 
 interface ScoreFactors {
@@ -67,3 +54,16 @@ export const calculateEligibilityScore = async (userId: string): Promise<{ score
 
   await query(
     'INSERT INTO loan_eligibility (user_id, score, factors, recommended_limit) VALUES ($1, $2, $3, $4)',
+    [userId, cappedScore, JSON.stringify(factors), recommendedLimit]
+  );
+
+  return { score: cappedScore, factors, recommendedLimit };
+};
+
+export const getLatestScore = async (userId: string) => {
+  const result = await query(
+    'SELECT * FROM loan_eligibility WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1',
+    [userId]
+  );
+  return result.rows[0];
+};

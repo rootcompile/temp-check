@@ -33,3 +33,9 @@ export const env = {
     mode: parseBlockchainMode(process.env.BLOCKCHAIN_MODE),
     rpcUrl: process.env.BLOCKCHAIN_RPC_URL ?? 'http://127.0.0.1:8545',
     chainId: parseInt(process.env.BLOCKCHAIN_CHAIN_ID ?? '31337', 10),
+    privateKey: process.env.BLOCKCHAIN_PRIVATE_KEY ?? '',
+    loanContractAddress: process.env.LOAN_CONTRACT_ADDRESS ?? '',
+    attestationContractAddress: process.env.ATTESTATION_CONTRACT_ADDRESS ?? '',
+    explorerBaseUrl: process.env.BLOCKCHAIN_EXPLORER_URL ?? '',
+  },
+} as const;

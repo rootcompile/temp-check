@@ -1,92 +1,3 @@
-    prisma.account.aggregate({
-      where: { userId, isActive: true },
-      _sum: { currentBalance: true },
-    }),
-  ]);
-
-  const monthlySpending = transactionsForSpending.filter((t) => t.date >= startOfMonth);
-  const spendingByCategory = Object.entries(
-    transactionsForSpending.reduce<Record<string, number>>((acc, t) => {
-      const cat = t.category || 'Uncategorized';
-      acc[cat] = (acc[cat] || 0) + Math.abs(Number(t.amount));
-      return acc;
-    }, {})
-  )
-    .map(([category, total]) => ({ category, total: String(total) }))
-    .sort((a, b) => parseFloat(b.total) - parseFloat(a.total));
-
-  const budgetWithSpent = budgets.map((b) => {
-    const cat = (b.category || '').toLowerCase();
-    const spent = cat
-      ? monthlySpending
-          .filter((t) => {
-            const tCat = (t.category || '').toLowerCase();
-            return tCat === cat || tCat.startsWith(cat + ':') || tCat.includes(cat);
-          })
-          .reduce((sum, t) => sum + Math.abs(Number(t.amount)), 0)
-      : 0;
-    return { category: b.category, amount: b.amount, spent: String(spent) };
-  });
-
-  const totalSpentThisMonth = monthlySpending.reduce((s, t) => s + Math.abs(Number(t.amount)), 0);
-  const totalBalance = accountAgg._sum.currentBalance ?? 0;
-
-  const context = buildFinancialContext(
-    budgetWithSpent,
-    spendingByCategory,
-    String(totalSpentThisMonth),
-    String(totalBalance)
-  );
-
-  const systemContent = `${SYSTEM_PROMPT}\n\n## User's financial context (anonymized)\n${context}`;
-
-  const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-    { role: 'system', content: systemContent },
-    ...history.slice(-8).map((m) => ({
-      role: m.role as 'system' | 'user' | 'assistant',
-      content: m.content,
-    })),
-    { role: 'user', content: userMessage },
-  ];
-
-  let rawMessage = '';
-  let loopCount = 0;
-  const maxToolLoops = 5;
-  history: { role: string; content: string }[] = []
-): Promise<CoachResponse> {
-  const apiKey = env.openai?.apiKey ?? process.env.OPENAI_API_KEY;
-  if (!apiKey || apiKey.length < 10) {
-    return {
-      message:
-        'The AI financial coach is not configured. Please set OPENAI_API_KEY in your environment to enable this feature.',
-      disclaimer:
-        'This is educational information only, not financial advice. Consult a licensed advisor for decisions about your money.',
-      sourcesUsed: [],
-    };
-  }
-
-  const openai = new OpenAI({ apiKey });
-
-  const startOfMonth = new Date();
-  startOfMonth.setDate(1);
-  startOfMonth.setHours(0, 0, 0, 0);
-
-  const ninetyDaysAgo = new Date();
-  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
-
-  const [budgets, transactionsForSpending, accountAgg] = await Promise.all([
-    prisma.budget.findMany({
-      where: { userId, startDate: { lte: new Date() }, OR: [{ endDate: null }, { endDate: { gte: new Date() } }] },
-      select: { category: true, amount: true },
-    }),
-    prisma.transaction.findMany({
-      where: {
-        account: { userId },
-        date: { gte: ninetyDaysAgo },
-        amount: { lt: 0 },
-      },
-      select: { category: true, amount: true, date: true },
-    }),
 import OpenAI from 'openai';
 import { prisma } from '../lib/prisma.js';
 import { env } from '../config/env.js';
@@ -126,6 +37,106 @@ const TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
     type: 'function',
     function: {
       name: 'get_spending_by_category',
+      description: 'Get spending totals by category. Optional: limit to a specific category or time range (e.g. last 7 days, this month).',
+      parameters: {
+        type: 'object',
+        properties: {
+          category: { type: 'string', description: 'Filter by category name, e.g. "Groceries"' },
+          days: { type: 'number', description: 'Last N days (default: 30)' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_recent_transactions',
+      description: 'Get recent transactions. Use when user asks what they spent on, latest purchases, etc.',
+      parameters: {
+        type: 'object',
+        properties: {
+          limit: { type: 'number', description: 'Max number of transactions (default 10, max 20)' },
+          category: { type: 'string', description: 'Filter by category' },
+        },
+      },
+    },
+  },
+];
+
+async function runTool(name: string, args: Record<string, unknown>, userId: string): Promise<string> {
+  const startOfMonth = new Date();
+  startOfMonth.setDate(1);
+  startOfMonth.setHours(0, 0, 0, 0);
+
+  switch (name) {
+    case 'get_account_balance': {
+      const agg = await prisma.account.aggregate({
+        where: { userId, isActive: true },
+        _sum: { currentBalance: true },
+      });
+      const total = agg._sum.currentBalance ?? 0;
+      return JSON.stringify({ totalBalance: total, currency: 'USD' });
+    }
+    case 'get_budget_summary': {
+      const budgets = await prisma.budget.findMany({
+        where: { userId, startDate: { lte: new Date() }, OR: [{ endDate: null }, { endDate: { gte: new Date() } }] },
+        select: { category: true, amount: true },
+      });
+      const txns = await prisma.transaction.findMany({
+        where: { account: { userId }, date: { gte: startOfMonth }, amount: { lt: 0 } },
+        select: { category: true, amount: true },
+      });
+      const spentByCat: Record<string, number> = {};
+      for (const t of txns) {
+        const cat = t.category || 'Uncategorized';
+        spentByCat[cat] = (spentByCat[cat] || 0) + Math.abs(Number(t.amount));
+      }
+      const summary = budgets.map((b) => ({
+        category: b.category,
+        limit: Number(b.amount),
+        spent: spentByCat[b.category] || 0,
+        remaining: Math.max(0, Number(b.amount) - (spentByCat[b.category] || 0)),
+      }));
+      return JSON.stringify(summary);
+    }
+    case 'get_spending_by_category': {
+      const days = Math.min(90, Math.max(1, Number(args.days) || 30));
+      const since = new Date();
+      since.setDate(since.getDate() - days);
+      const catFilter = typeof args.category === 'string' ? args.category.trim() : null;
+      const txns = await prisma.transaction.findMany({
+        where: {
+          account: { userId },
+          date: { gte: since },
+          amount: { lt: 0 },
+          ...(catFilter && { category: { contains: catFilter } }),
+        },
+        select: { category: true, amount: true },
+      });
+      const byCat: Record<string, number> = {};
+      for (const t of txns) {
+        const cat = t.category || 'Uncategorized';
+        byCat[cat] = (byCat[cat] || 0) + Math.abs(Number(t.amount));
+      }
+      const sorted = Object.entries(byCat)
+        .map(([category, total]) => ({ category, total }))
+        .sort((a, b) => b.total - a.total);
+      return JSON.stringify({ period: `last ${days} days`, byCategory: sorted });
+    }
+    case 'get_recent_transactions': {
+      const limit = Math.min(20, Math.max(1, Number(args.limit) || 10));
+      const catFilter = typeof args.category === 'string' ? args.category.trim() : null;
+      const txns = await prisma.transaction.findMany({
+        where: {
+          account: { userId },
+          ...(catFilter && { category: { contains: catFilter } }),
+        },
+        orderBy: { date: 'desc' },
+        take: limit,
+        select: { date: true, name: true, merchantName: true, amount: true, category: true },
+      });
+      const list = txns.map((t) => ({
+        date: t.date.toISOString().slice(0, 10),
         description: t.merchantName || t.name || 'Unknown',
         amount: Math.abs(Number(t.amount)),
         category: t.category,
@@ -181,42 +192,154 @@ export interface CoachResponse {
 export async function getCoachResponse(
   userId: string,
   userMessage: string,
-      description: 'Get spending totals by category. Optional: limit to a specific category or time range (e.g. last 7 days, this month).',
-      parameters: {
-        type: 'object',
-        properties: {
-          category: { type: 'string', description: 'Filter by category name, e.g. "Groceries"' },
-          days: { type: 'number', description: 'Last N days (default: 30)' },
-        },
-      },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'get_recent_transactions',
-      description: 'Get recent transactions. Use when user asks what they spent on, latest purchases, etc.',
-      parameters: {
-        type: 'object',
-        properties: {
-          limit: { type: 'number', description: 'Max number of transactions (default 10, max 20)' },
-          category: { type: 'string', description: 'Filter by category' },
-        },
-      },
-    },
-  },
-];
+  history: { role: string; content: string }[] = []
+): Promise<CoachResponse> {
+  const apiKey = env.openai?.apiKey ?? process.env.OPENAI_API_KEY;
+  if (!apiKey || apiKey.length < 10) {
+    return {
+      message:
+        'The AI financial coach is not configured. Please set OPENAI_API_KEY in your environment to enable this feature.',
+      disclaimer:
+        'This is educational information only, not financial advice. Consult a licensed advisor for decisions about your money.',
+      sourcesUsed: [],
+    };
+  }
 
-async function runTool(name: string, args: Record<string, unknown>, userId: string): Promise<string> {
+  const openai = new OpenAI({ apiKey });
+
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
   startOfMonth.setHours(0, 0, 0, 0);
 
-  switch (name) {
-    case 'get_account_balance': {
-      const agg = await prisma.account.aggregate({
-        where: { userId, isActive: true },
-        _sum: { currentBalance: true },
+  const ninetyDaysAgo = new Date();
+  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+
+  const [budgets, transactionsForSpending, accountAgg] = await Promise.all([
+    prisma.budget.findMany({
+      where: { userId, startDate: { lte: new Date() }, OR: [{ endDate: null }, { endDate: { gte: new Date() } }] },
+      select: { category: true, amount: true },
+    }),
+    prisma.transaction.findMany({
+      where: {
+        account: { userId },
+        date: { gte: ninetyDaysAgo },
+        amount: { lt: 0 },
+      },
+      select: { category: true, amount: true, date: true },
+    }),
+    prisma.account.aggregate({
+      where: { userId, isActive: true },
+      _sum: { currentBalance: true },
+    }),
+  ]);
+
+  const monthlySpending = transactionsForSpending.filter((t) => t.date >= startOfMonth);
+  const spendingByCategory = Object.entries(
+    transactionsForSpending.reduce<Record<string, number>>((acc, t) => {
+      const cat = t.category || 'Uncategorized';
+      acc[cat] = (acc[cat] || 0) + Math.abs(Number(t.amount));
+      return acc;
+    }, {})
+  )
+    .map(([category, total]) => ({ category, total: String(total) }))
+    .sort((a, b) => parseFloat(b.total) - parseFloat(a.total));
+
+  const budgetWithSpent = budgets.map((b) => {
+    const cat = (b.category || '').toLowerCase();
+    const spent = cat
+      ? monthlySpending
+          .filter((t) => {
+            const tCat = (t.category || '').toLowerCase();
+            return tCat === cat || tCat.startsWith(cat + ':') || tCat.includes(cat);
+          })
+          .reduce((sum, t) => sum + Math.abs(Number(t.amount)), 0)
+      : 0;
+    return { category: b.category, amount: b.amount, spent: String(spent) };
+  });
+
+  const totalSpentThisMonth = monthlySpending.reduce((s, t) => s + Math.abs(Number(t.amount)), 0);
+  const totalBalance = accountAgg._sum.currentBalance ?? 0;
+
+  const context = buildFinancialContext(
+    budgetWithSpent,
+    spendingByCategory,
+    String(totalSpentThisMonth),
+    String(totalBalance)
+  );
+
+  const systemContent = `${SYSTEM_PROMPT}\n\n## User's financial context (anonymized)\n${context}`;
+
+  const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
+    { role: 'system', content: systemContent },
+    ...history.slice(-8).map((m) => ({
+      role: m.role as 'system' | 'user' | 'assistant',
+      content: m.content,
+    })),
+    { role: 'user', content: userMessage },
+  ];
+
+  let rawMessage = '';
+  let loopCount = 0;
+  const maxToolLoops = 5;
+
+  while (loopCount < maxToolLoops) {
+    const completion = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages,
+      tools: TOOLS,
+      tool_choice: 'auto',
+      max_tokens: 600,
+      temperature: 0.5,
+    });
+
+    const msg = completion.choices[0]?.message;
+    if (!msg) break;
+
+    if (msg.content) rawMessage = String(msg.content).trim();
+
+    const toolCalls = msg.tool_calls;
+    if (!toolCalls || toolCalls.length === 0) break;
+
+    messages.push({
+      role: 'assistant',
+      content: msg.content ?? null,
+      tool_calls: toolCalls.map((tc) => ({
+        id: tc.id,
+        type: 'function' as const,
+        function: { name: tc.function.name, arguments: tc.function.arguments ?? '{}' },
+      })),
+    });
+
+    for (const tc of toolCalls) {
+      const name = tc.function.name;
+      let args: Record<string, unknown> = {};
+      try {
+        args = JSON.parse(tc.function.arguments ?? '{}');
+      } catch {
+        /* ignore */
+      }
+      const result = await runTool(name, args, userId);
+      messages.push({
+        role: 'tool',
+        tool_call_id: tc.id,
+        content: result,
       });
-      const total = agg._sum.currentBalance ?? 0;
-      return JSON.stringify({ totalBalance: total, currency: 'USD' });
+    }
+    loopCount++;
+  }
+
+  const finalMessage =
+    rawMessage || 'I could not generate a response. Please try rephrasing your question.';
+
+  const sourcesUsed: string[] = [];
+  if (budgets.length > 0) sourcesUsed.push('budgets');
+  if (transactionsForSpending.length > 0) sourcesUsed.push('transaction history');
+  if (loopCount > 0) sourcesUsed.push('ai_tools');
+
+  return {
+    message: finalMessage + DISCLAIMER,
+    disclaimer:
+      'This is educational information only, not financial advice. Consult a licensed advisor for decisions about your money.',
+    sourcesUsed,
+  };
+}

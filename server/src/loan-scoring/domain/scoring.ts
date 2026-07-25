@@ -1,8 +1,49 @@
-    recommendedLimit,
-    modelVersion: MODEL_VERSION,
-    timestamp: new Date().toISOString(),
+import type {
+  EligibilityInput,
+  EligibilityResult,
+  ReasonCode,
+  ScoreFactors,
+} from './types.js';
+import { REASON_CODES } from './reason-codes.js';
+
+const MODEL_VERSION = '1.0.0';
+const APPROVE_THRESHOLD = 60;
+const MIN_INCOME = 1500;
+const MAX_DTI_PCT = 45;
+
+export function calculateEligibility(input: EligibilityInput): EligibilityResult {
+  const reasonCodes: ReasonCode[] = [];
+  const fraudPenalty = computeFraudPenalty(input.fraudFlags, reasonCodes);
+  if (fraudPenalty >= 100) {
+    return buildResult(100, 'reject', { incomeScore: 0, spendingScore: 0, cashflowScore: 0, fraudPenalty, weights: getWeights() }, reasonCodes);
+  }
+  const incomeScore = computeIncomeScore(input.monthlyIncomeEstimate, reasonCodes);
+  const spendingScore = computeSpendingScore(input.spendingBehavior, input.monthlyIncomeEstimate, reasonCodes);
+  const cashflowScore = computeCashflowScore(input.cashflowStability, reasonCodes);
+
+  const weights = getWeights();
+  const rawScore =
+    (100 - incomeScore) * weights.income +
+    (100 - spendingScore) * weights.spending +
+    (100 - cashflowScore) * weights.cashflow +
+    fraudPenalty;
+
+  const riskScore = Math.max(0, Math.min(100, Math.round(rawScore)));
+  const decision = riskScore <= APPROVE_THRESHOLD ? 'approve' : 'reject';
+
+  if (reasonCodes.length === 0) {
+    reasonCodes.push({ ...REASON_CODES.DEFAULT, description: REASON_CODES.DEFAULT.description });
+  }
+
+  const factors: ScoreFactors = {
+    incomeScore,
+    spendingScore,
+    cashflowScore,
+    fraudPenalty,
+    weights,
   };
-}
+
+  const recommendedLimit = decision === 'approve'
     ? computeRecommendedLimit(riskScore, input.monthlyIncomeEstimate)
     : undefined;
 
@@ -59,6 +100,53 @@ function computeIncomeScore(monthlyIncome: number, reasonCodes: ReasonCode[]): n
 function computeSpendingScore(
   spending: EligibilityInput['spendingBehavior'],
   income: number,
+  reasonCodes: ReasonCode[]
+): number {
+  let score = 70;
+
+  const spendRate = income > 0 ? (spending.avgMonthlySpend / income) * 100 : 100;
+  if (spendRate <= MAX_DTI_PCT) {
+    reasonCodes.push({ ...REASON_CODES.LOW_DTI, description: REASON_CODES.LOW_DTI.description });
+  } else {
+    reasonCodes.push({ ...REASON_CODES.HIGH_DTI, description: REASON_CODES.HIGH_DTI.description });
+    score -= 30;
+  }
+
+  if (spending.savingsRatePct >= 5) {
+    reasonCodes.push({ ...REASON_CODES.POSITIVE_SAVINGS, description: REASON_CODES.POSITIVE_SAVINGS.description });
+    score = Math.min(100, score + 15);
+  }
+
+  if ((spending.budgetAdherencePct ?? 0) >= 70) {
+    reasonCodes.push({ ...REASON_CODES.BUDGET_DISCIPLINE, description: REASON_CODES.BUDGET_DISCIPLINE.description });
+    score = Math.min(100, score + 10);
+  }
+
+  if ((spending.overdraftCount ?? 0) > 0) {
+    reasonCodes.push({ ...REASON_CODES.OVERDRAFT_HISTORY, description: REASON_CODES.OVERDRAFT_HISTORY.description });
+    score -= 20 * Math.min(3, spending.overdraftCount);
+  }
+
+  if (spendRate > 100) {
+    reasonCodes.push({ ...REASON_CODES.HIGH_SPEND_RATE, description: REASON_CODES.HIGH_SPEND_RATE.description });
+    score -= 25;
+  }
+
+  return Math.max(0, Math.min(100, score));
+}
+
+function computeCashflowScore(
+  stability: EligibilityInput['cashflowStability'],
+  reasonCodes: ReasonCode[]
+): number {
+  let score = 60;
+
+  if (stability.transactionVolume90d < 10) {
+    reasonCodes.push({ ...REASON_CODES.LIMITED_HISTORY, description: REASON_CODES.LIMITED_HISTORY.description });
+    score -= 30;
+  } else if (stability.consecutivePositiveMonths >= 2) {
+    reasonCodes.push({ ...REASON_CODES.STABLE_CASHFLOW, description: REASON_CODES.STABLE_CASHFLOW.description });
+    score += 25;
   } else if (stability.incomeVariancePct > 30) {
     reasonCodes.push({ ...REASON_CODES.UNSTABLE_CASHFLOW, description: REASON_CODES.UNSTABLE_CASHFLOW.description });
     score -= 20;
@@ -90,3 +178,8 @@ function buildResult(
     decision,
     reasonCodes,
     factors,
+    recommendedLimit,
+    modelVersion: MODEL_VERSION,
+    timestamp: new Date().toISOString(),
+  };
+}

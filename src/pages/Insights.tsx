@@ -1,3 +1,40 @@
+import { useEffect, useState } from 'react'
+import { Card, Metric, Title, Text, DonutChart, BarChart, Flex, ProgressBar } from '@tremor/react'
+import { api } from '../services/api'
+
+interface InsightCategory {
+  category: string
+  spent: number
+  budget: number | null
+  overBudget: boolean
+  budgetName?: string
+}
+
+interface MonthlyTrend {
+  month: string
+  spent: number
+  credits: number
+}
+
+interface InsightsData {
+  month: number
+  year: number
+  totalSpent: number
+  totalBudgeted: number
+  byCategory: InsightCategory[]
+  monthlyTrend?: MonthlyTrend[]
+}
+
+const valueFormatter = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+
+export default function Insights() {
+  const [insights, setInsights] = useState<InsightsData | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setLoading(true)
     setError(null)
     api.get<InsightsData>('/insights/monthly')
       .then(setInsights)
@@ -36,8 +73,6 @@
 
   return (
     <div className="space-y-8">
-  )
-}
       <div>
         <Title className="text-surface-900 dark:text-slate-50">Monthly Insights</Title>
         <Text className="text-slate-500 dark:text-slate-400 mt-1">{monthName} {insights.year}</Text>
@@ -91,3 +126,33 @@
         ) : (
           <p className="text-slate-500 dark:text-slate-400 py-8 text-center">Connect an account to see your spending by category.</p>
         )}
+      </Card>
+
+      <Card>
+        <Title className="mb-4">Category breakdown</Title>
+        {insights.byCategory.length === 0 ? (
+          <Text className="text-slate-500 dark:text-slate-400">Add some transactions to see your spending breakdown this month.</Text>
+        ) : (
+          <div className="space-y-4">
+            {insights.byCategory.map((c) => (
+              <div key={c.category} className="space-y-2">
+                <Flex justifyContent="between">
+                  <Text className="text-surface-800 dark:text-slate-200">{c.category}</Text>
+                  <Text className={c.overBudget ? 'text-red-500' : 'text-slate-500 dark:text-slate-400'}>
+                    ${c.spent.toFixed(2)}
+                    {c.budget != null && ` / $${c.budget.toFixed(2)}`}
+                  </Text>
+                </Flex>
+                <ProgressBar
+                  value={c.budget ? Math.min(100, (c.spent / c.budget) * 100) : 50}
+                  color={c.overBudget ? 'red' : 'blue'}
+                  className="mt-1"
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    </div>
+  )
+}

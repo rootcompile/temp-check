@@ -1,93 +1,37 @@
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-surface-100 bg-surface-50">
-                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">User</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Amount</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Term</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Status</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Chain</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loans.map((l) => (
-                  <tr key={l.id} className="border-b border-surface-50 last:border-0">
-                    <td className="px-4 py-3 text-sm text-surface-900 font-mono text-xs">{l.user ? userLabel(l.user) : '—'}</td>
-                    <td className="px-4 py-3 text-sm font-medium">${Number(l.amount).toLocaleString()}</td>
-                    <td className="px-4 py-3 text-sm text-surface-700">{l.termMonths} mo</td>
-                    <td className="px-4 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                        l.status === 'approved' || l.status === 'disbursed' ? 'bg-green-100 text-green-700' :
-                        l.status === 'rejected' || l.status === 'defaulted' ? 'bg-red-100 text-red-700' :
-                        'bg-surface-100 text-surface-600'
-                      }`}>{l.status}</span>
-                    </td>
-                    <td className="px-4 py-3 text-xs font-mono text-surface-500">
-                      {l.onChainLoanId ? `#${l.onChainLoanId}` : '—'}
-                    </td>
-                    <td className="px-4 py-3">
-      await api.post(`/admin/loans/${loanId}/status`, { action })
-      setLoans(await api.get('/admin/loans'))
-    } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to update loan status')
-    }
-  }
+import { useEffect, useState } from 'react'
+import { Card } from '../components/ui/Card'
+import { api } from '../services/api'
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-surface-900">Compliance Dashboard</h1>
-        <p className="text-sm text-surface-500 mt-0.5">Admin oversight for fintech compliance</p>
-      </div>
+type Tab = 'users' | 'loans' | 'risk' | 'fraud' | 'audit'
 
-      <div className="flex gap-2 overflow-x-auto pb-2">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`flex-shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition-colors
-              ${tab === t.id ? 'bg-primary-600 text-white' : 'bg-white text-surface-600 hover:bg-surface-100'}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+interface User {
+  id: string
+  walletAddress?: string | null
+  email?: string | null
+  firstName: string | null
+  lastName: string | null
+  role: string
+  isActive: boolean
+  createdAt: string
+}
 
-      <Card className="overflow-hidden p-0">
-        {loading ? (
-          <p className="py-12 text-center text-surface-500">Loading...</p>
-        ) : tab === 'users' ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-surface-100 bg-surface-50">
-                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Email / Wallet</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Name</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Role</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Status</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Joined</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((u) => (
-                  <tr key={u.id} className="border-b border-surface-50 last:border-0">
-                    <td className="px-4 py-3 text-sm text-surface-900 font-mono text-xs">{userLabel(u)}</td>
-                    <td className="px-4 py-3 text-sm text-surface-700">{u.firstName} {u.lastName}</td>
-                    <td className="px-4 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${u.role === 'admin' ? 'bg-amber-100 text-amber-700' : 'bg-surface-100 text-surface-600'}`}>
-                        {u.role}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm">{u.isActive ? 'Active' : 'Inactive'}</td>
-                    <td className="px-4 py-3 text-sm text-surface-500">{formatDate(u.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {users.length === 0 && <p className="py-8 text-center text-surface-500">No users</p>}
-          </div>
-        ) : tab === 'loans' ? (
+function userLabel(u: { email?: string | null; walletAddress?: string | null }) {
+  return u.email ?? (u.walletAddress ? `${u.walletAddress.slice(0, 8)}…` : '—')
+}
+
+interface Loan {
+  id: string
+  amount: string
+  status: string
+  termMonths: number
+  appliedAt: string
+  onChainLoanId?: string | null
+  createTxHash?: string | null
+  user: { walletAddress?: string | null; email?: string | null; firstName: string | null; lastName: string | null }
+}
+
+interface RiskScore {
+  id: string
   userId: string
   riskScore: number
   decision: string
@@ -155,6 +99,96 @@ export default function Admin() {
 
   const updateLoanStatus = async (loanId: string, action: string) => {
     try {
+      await api.post(`/admin/loans/${loanId}/status`, { action })
+      setLoans(await api.get('/admin/loans'))
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to update loan status')
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-bold text-surface-900">Compliance Dashboard</h1>
+        <p className="text-sm text-surface-500 mt-0.5">Admin oversight for fintech compliance</p>
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto pb-2">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`flex-shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition-colors
+              ${tab === t.id ? 'bg-primary-600 text-white' : 'bg-white text-surface-600 hover:bg-surface-100'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <Card className="overflow-hidden p-0">
+        {loading ? (
+          <p className="py-12 text-center text-surface-500">Loading...</p>
+        ) : tab === 'users' ? (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-surface-100 bg-surface-50">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Email / Wallet</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Name</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Role</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Status</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Joined</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u.id} className="border-b border-surface-50 last:border-0">
+                    <td className="px-4 py-3 text-sm text-surface-900 font-mono text-xs">{userLabel(u)}</td>
+                    <td className="px-4 py-3 text-sm text-surface-700">{u.firstName} {u.lastName}</td>
+                    <td className="px-4 py-3">
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${u.role === 'admin' ? 'bg-amber-100 text-amber-700' : 'bg-surface-100 text-surface-600'}`}>
+                        {u.role}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm">{u.isActive ? 'Active' : 'Inactive'}</td>
+                    <td className="px-4 py-3 text-sm text-surface-500">{formatDate(u.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {users.length === 0 && <p className="py-8 text-center text-surface-500">No users</p>}
+          </div>
+        ) : tab === 'loans' ? (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-surface-100 bg-surface-50">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">User</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Amount</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Term</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Status</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Chain</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-surface-500">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loans.map((l) => (
+                  <tr key={l.id} className="border-b border-surface-50 last:border-0">
+                    <td className="px-4 py-3 text-sm text-surface-900 font-mono text-xs">{l.user ? userLabel(l.user) : '—'}</td>
+                    <td className="px-4 py-3 text-sm font-medium">${Number(l.amount).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-sm text-surface-700">{l.termMonths} mo</td>
+                    <td className="px-4 py-3">
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                        l.status === 'approved' || l.status === 'disbursed' ? 'bg-green-100 text-green-700' :
+                        l.status === 'rejected' || l.status === 'defaulted' ? 'bg-red-100 text-red-700' :
+                        'bg-surface-100 text-surface-600'
+                      }`}>{l.status}</span>
+                    </td>
+                    <td className="px-4 py-3 text-xs font-mono text-surface-500">
+                      {l.onChainLoanId ? `#${l.onChainLoanId}` : '—'}
+                    </td>
+                    <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">
                         {l.status === 'pending' && (
                           <>
@@ -205,12 +239,6 @@ export default function Admin() {
                         {r.decision}
                       </span>
                     </td>
-          </div>
-        )}
-      </Card>
-    </div>
-  )
-}
                     <td className="px-4 py-3 text-sm">{r.recommendedLimit ? `$${Number(r.recommendedLimit).toLocaleString()}` : '—'}</td>
                     <td className="px-4 py-3 text-sm text-surface-500">{formatDate(r.createdAt)}</td>
                   </tr>
@@ -275,3 +303,9 @@ export default function Admin() {
               </tbody>
             </table>
             {auditLogs.length === 0 && <p className="py-8 text-center text-surface-500">No audit logs</p>}
+          </div>
+        )}
+      </Card>
+    </div>
+  )
+}

@@ -1,3 +1,34 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+// Risk scores parked against a wallet. New ones just get a higher id; we treat latest as current.
+contract TrustAttestation {
+    struct Attestation {
+        address subject;
+        uint256 riskScore;
+        bytes32 decisionHash;
+        bytes32 factorsHash;
+        string modelVersion;
+        uint64 attestedAt;
+        address attester;
+    }
+
+    address public owner;
+    address public attesterRole;
+    uint256 public nextAttestationId = 1;
+
+    mapping(uint256 => Attestation) public attestations;
+    mapping(address => uint256) public latestAttestationId;
+    mapping(address => uint256[]) private _subjectAttestations;
+
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+    event AttesterUpdated(address indexed previousAttester, address indexed newAttester);
+    event TrustAttested(
+        uint256 indexed attestationId,
+        address indexed subject,
+        uint256 riskScore,
+        bytes32 decisionHash,
+        string modelVersion
     );
 
     error Unauthorized();
@@ -46,37 +77,34 @@
         if (subject == address(0)) revert InvalidAddress();
         if (riskScore > 100) revert InvalidScore();
 
-// SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+        attestationId = nextAttestationId++;
+        attestations[attestationId] = Attestation({
+            subject: subject,
+            riskScore: riskScore,
+            decisionHash: decisionHash,
+            factorsHash: factorsHash,
+            modelVersion: modelVersion,
+            attestedAt: uint64(block.timestamp),
+            attester: msg.sender
+        });
 
-// Risk scores parked against a wallet. New ones just get a higher id; we treat latest as current.
-contract TrustAttestation {
-    struct Attestation {
-        address subject;
-        uint256 riskScore;
-        bytes32 decisionHash;
-        bytes32 factorsHash;
-        string modelVersion;
-        uint64 attestedAt;
-        address attester;
+        latestAttestationId[subject] = attestationId;
+        _subjectAttestations[subject].push(attestationId);
+
+        emit TrustAttested(attestationId, subject, riskScore, decisionHash, modelVersion);
     }
 
-    address public owner;
-    address public attesterRole;
-    uint256 public nextAttestationId = 1;
+    function getAttestation(uint256 attestationId) external view returns (Attestation memory) {
+        if (attestations[attestationId].subject == address(0)) revert AttestationNotFound();
+        return attestations[attestationId];
+    }
 
-    mapping(uint256 => Attestation) public attestations;
-    mapping(address => uint256) public latestAttestationId;
-    mapping(address => uint256[]) private _subjectAttestations;
+    function getLatestAttestation(address subject) external view returns (Attestation memory) {
+        uint256 id = latestAttestationId[subject];
+        if (id == 0) revert AttestationNotFound();
+        return attestations[id];
+    }
 
-    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
-    event AttesterUpdated(address indexed previousAttester, address indexed newAttester);
-    event TrustAttested(
-        uint256 indexed attestationId,
-        address indexed subject,
-        uint256 riskScore,
-        bytes32 decisionHash,
-        string modelVersion
     function getSubjectAttestations(address subject) external view returns (uint256[] memory) {
         return _subjectAttestations[subject];
     }

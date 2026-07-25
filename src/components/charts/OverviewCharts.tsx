@@ -1,3 +1,71 @@
+const DONUT_COLORS = ['#0c8ee9', '#36aaf8', '#005aa1', '#7cc8fc', '#64748b', '#0a406e']
+
+function money(v: number) {
+  return `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+function shortMoney(v: number) {
+  if (v >= 1000) return `$${(v / 1000).toFixed(1)}k`
+  return `$${Math.round(v)}`
+}
+
+interface DonutSlice {
+  name: string
+  value: number
+}
+
+export function SpendingDonut({ data, total }: { data: DonutSlice[]; total: number }) {
+  const size = 168
+  const stroke = 26
+  const radius = (size - stroke) / 2
+  const circumference = 2 * Math.PI * radius
+  let offset = 0
+
+  const slices = data.map((d, i) => {
+    const pct = total > 0 ? d.value / total : 0
+    const length = pct * circumference
+    const slice = {
+      ...d,
+      color: DONUT_COLORS[i % DONUT_COLORS.length],
+      dash: `${length} ${circumference - length}`,
+      offset,
+      pct,
+    }
+    offset -= length
+    return slice
+  })
+
+  return (
+    <div className="flex flex-col md:flex-row md:items-center gap-5 md:gap-8 min-w-0">
+      <div className="relative mx-auto md:mx-0 shrink-0 w-[148px] h-[148px] sm:w-[168px] sm:h-[168px]">
+        <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full -rotate-90" aria-hidden="true">
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={stroke}
+            className="text-surface-100 dark:text-surface-700"
+          />
+          {slices.map((s) => (
+            <circle
+              key={s.name}
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              fill="none"
+              stroke={s.color}
+              strokeWidth={stroke}
+              strokeDasharray={s.dash}
+              strokeDashoffset={s.offset}
+              strokeLinecap="butt"
+              className="transition-all duration-700"
+            />
+          ))}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+          <p className="text-xs text-surface-400">Total</p>
           <p className="text-lg sm:text-xl font-semibold tabular-nums text-surface-900 dark:text-white leading-tight">
             {money(total)}
           </p>
@@ -72,38 +140,3 @@ export function TrendBars({ data }: { data: TrendPoint[] }) {
     </div>
   )
 }
-    offset -= length
-    return slice
-  })
-
-  return (
-    <div className="flex flex-col md:flex-row md:items-center gap-5 md:gap-8 min-w-0">
-      <div className="relative mx-auto md:mx-0 shrink-0 w-[148px] h-[148px] sm:w-[168px] sm:h-[168px]">
-        <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full -rotate-90" aria-hidden="true">
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={stroke}
-            className="text-surface-100 dark:text-surface-700"
-          />
-          {slices.map((s) => (
-            <circle
-              key={s.name}
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              fill="none"
-              stroke={s.color}
-              strokeWidth={stroke}
-              strokeDasharray={s.dash}
-              strokeDashoffset={s.offset}
-              strokeLinecap="butt"
-              className="transition-all duration-700"
-            />
-          ))}
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
-          <p className="text-xs text-surface-400">Total</p>

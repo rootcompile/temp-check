@@ -1,3 +1,46 @@
+import { Router } from 'express';
+import { body, validationResult } from 'express-validator';
+import { query } from '../config/db.js';
+import { authenticate } from '../middleware/auth.js';
+import { auditLog } from '../middleware/audit.js';
+import {
+  hashPassword,
+  verifyPassword,
+  createAccessToken,
+  saveRefreshToken,
+  findRefreshToken,
+  revokeRefreshToken,
+  signRefreshToken,
+  verifyRefreshToken,
+} from '../services/authService.js';
+
+const router = Router();
+
+router.post(
+  '/register',
+  body('email').isEmail().normalizeEmail(),
+  body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters'),
+  body('firstName').optional().trim(),
+  body('lastName').optional().trim(),
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+    const { email, password, firstName, lastName } = req.body;
+    const passwordHash = await hashPassword(password);
+
+    try {
+      const result = await query(
+        `INSERT INTO users (email, password_hash, first_name, last_name)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, email, first_name, last_name, role, created_at`,
+        [email, passwordHash, firstName || null, lastName || null]
+      );
+      const user = result.rows[0];
+      const accessToken = createAccessToken({
+        userId: user.id,
+        email: user.email,
+        role: user.role,
       });
       const refreshToken = signRefreshToken(user.id, user.email, user.role);
       const expiresAt = new Date();

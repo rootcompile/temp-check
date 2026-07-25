@@ -1,15 +1,43 @@
-            placeholder="Ask your financial coach..."
-            className="flex-1 rounded-xl border border-surface-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-            disabled={loading}
-          />
-          <Button type="submit" disabled={loading || !input.trim()}>
-            Send
-          </Button>
-        </form>
-      </Card>
-    </div>
-  )
+import { useState, useRef, useEffect } from 'react'
+import { Card } from '../components/ui/Card'
+import { Button } from '../components/ui/Button'
+import { api } from '../services/api'
+
+interface Message {
+  role: string
+  content: string
 }
+
+export default function Chatbot() {
+  const [messages, setMessages] = useState<Message[]>([])
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
+
+  const send = async () => {
+    if (!input.trim() || loading) return
+    const userMsg = input.trim()
+    setInput('')
+    setMessages((m) => [...m, { role: 'user', content: userMsg }])
+    setLoading(true)
+    try {
+      const history = messages.map(({ role, content }) => ({ role, content }))
+      const res = await api.post('/coach/chat', { message: userMsg, history }) as { message: string }
+      setMessages((m) => [...m, { role: 'assistant', content: res.message }])
+    } catch (err) {
+      setMessages((m) => [...m, { role: 'assistant', content: err instanceof Error ? err.message : 'Something went wrong.' }])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-12rem)]">
+      <h1 className="text-xl font-bold text-surface-900 mb-4">AI Financial Coach</h1>
 
       <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
         <div className="flex-1 overflow-y-auto space-y-4 pb-4">
@@ -52,3 +80,15 @@
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask your financial coach..."
+            className="flex-1 rounded-xl border border-surface-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+            disabled={loading}
+          />
+          <Button type="submit" disabled={loading || !input.trim()}>
+            Send
+          </Button>
+        </form>
+      </Card>
+    </div>
+  )
+}

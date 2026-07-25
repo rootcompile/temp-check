@@ -1,15 +1,3 @@
-    where,
-    orderBy: { createdAt: 'desc' },
-    take: 10000,
-  });
-  return rows.map((r) => ({
-    merchantName: r.merchantName,
-    amount: String(r.amount),
-    description: r.description,
-    label: r.userCategory,
-    sublabel: r.userSubcategory,
-  }));
-}
 import { prisma } from '../lib/prisma.js';
 
 export interface RecordFeedbackInput {
@@ -43,3 +31,15 @@ export async function getTrainingData(userId?: string): Promise<
 > {
   const where = userId ? { userId } : {};
   const rows = await prisma.categorizationFeedback.findMany({
+    where,
+    orderBy: { createdAt: 'desc' },
+    take: 10000,
+  });
+  return rows.map((r) => ({
+    merchantName: r.merchantName,
+    amount: String(r.amount),
+    description: r.description,
+    label: r.userCategory,
+    sublabel: r.userSubcategory,
+  }));
+}

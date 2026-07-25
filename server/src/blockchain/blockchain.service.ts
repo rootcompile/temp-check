@@ -1,43 +1,66 @@
-  );
+import {
+  createPublicClient,
+  createWalletClient,
+  http,
+  keccak256,
+  stringToHex,
+  type Hex,
+  type PublicClient,
+  type WalletClient,
+  type Account,
+} from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+import { hardhat } from 'viem/chains';
+import { VeriFiLoanAbi, trustAttestationAbi } from './abis.js';
+import { env } from '../config/env.js';
 
-  if (env.blockchain.mode === 'simulation') {
-    return {
-      mode: 'simulation',
-      chainId: env.blockchain.chainId,
-      txHash: simulateTxHash(`attest:${input.subjectAddress}:${input.riskScore}`),
-      contractAddress,
-      onChainId: String(Math.floor(Math.random() * 1_000_000) + 1),
-    };
-  }
+export type BlockchainMode = 'off' | 'simulation' | 'live';
 
-  const { publicClient: pc, walletClient: wc, account: acc } = getLiveClients();
-  if (!env.blockchain.attestationContractAddress) {
-    throw new Error('ATTESTATION_CONTRACT_ADDRESS is required for live mode');
-  }
+export interface ChainTxResult {
+  mode: BlockchainMode;
+  chainId: number;
+  txHash: Hex;
+  contractAddress: string;
+  onChainId: string;
+}
 
-  const hash = await wc.writeContract({
-    address: env.blockchain.attestationContractAddress as Hex,
-    abi: trustAttestationAbi,
-    functionName: 'attest',
-    args: [
-      input.subjectAddress as Hex,
-      BigInt(input.riskScore),
-      decisionHash,
-      factorsHash,
-      input.modelVersion,
-    ],
-    account: acc,
-    chain: wc.chain,
-  });
+export interface CreateOnChainLoanInput {
+  loanId: string;
+  borrowerAddress: string;
+  amount: number;
+  interestRatePct: number;
+  termMonths: number;
+  monthlyPayment: number;
+}
 
-  await pc.waitForTransactionReceipt({ hash });
+export interface AttestTrustInput {
+  subjectAddress: string;
+  riskScore: number;
+  decision: string;
+  reasonCodes: unknown;
+  factors: unknown;
+  modelVersion: string;
+}
 
-  const onChainId = String(
-    await pc.readContract({
-      address: env.blockchain.attestationContractAddress as Hex,
-      abi: trustAttestationAbi,
-      functionName: 'latestAttestationId',
-      args: [input.subjectAddress as Hex],
+function simulateTxHash(seed: string): Hex {
+  return keccak256(stringToHex(`VeriFi-sim:${seed}:${Date.now()}`));
+}
+
+function toOffChainId(loanUuid: string): Hex {
+  return keccak256(stringToHex(loanUuid));
+}
+
+function toCents(amount: number): bigint {
+  return BigInt(Math.round(amount * 100));
+}
+
+function toBps(ratePct: number): bigint {
+  return BigInt(Math.round(ratePct * 100));
+}
+
+function isEvmAddress(address: string): boolean {
+  return /^0x[a-fA-F0-9]{40}$/.test(address);
+}
 
 let publicClient: PublicClient | null = null;
 let walletClient: WalletClient | null = null;
@@ -145,69 +168,89 @@ export async function updateOnChainLoanStatus(
     default: 'markDefaulted',
   } as const;
 
-import {
-  createPublicClient,
-  createWalletClient,
-  http,
-  keccak256,
-  stringToHex,
-  type Hex,
-  type PublicClient,
-  type WalletClient,
-  type Account,
-} from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
-import { hardhat } from 'viem/chains';
-import { VeriFiLoanAbi, trustAttestationAbi } from './abis.js';
-import { env } from '../config/env.js';
+  if (env.blockchain.mode === 'simulation') {
+    return {
+      mode: 'simulation',
+      chainId: env.blockchain.chainId,
+      txHash: simulateTxHash(`loan-${action}:${onChainLoanId}`),
+      contractAddress,
+      onChainId: onChainLoanId,
+    };
+  }
 
-export type BlockchainMode = 'off' | 'simulation' | 'live';
+  const { publicClient: pc, walletClient: wc, account: acc } = getLiveClients();
+  if (!env.blockchain.loanContractAddress) {
+    throw new Error('LOAN_CONTRACT_ADDRESS is required for live mode');
+  }
 
-export interface ChainTxResult {
-  mode: BlockchainMode;
-  chainId: number;
-  txHash: Hex;
-  contractAddress: string;
-  onChainId: string;
+  const hash = await wc.writeContract({
+    address: env.blockchain.loanContractAddress as Hex,
+    abi: VeriFiLoanAbi,
+    functionName: fnMap[action],
+    args: [BigInt(onChainLoanId)],
+    account: acc,
+    chain: wc.chain,
+  });
+
+  await pc.waitForTransactionReceipt({ hash });
+
+  return {
+    mode: 'live',
+    chainId: env.blockchain.chainId,
+    txHash: hash,
+    contractAddress: env.blockchain.loanContractAddress,
+    onChainId: onChainLoanId,
+  };
 }
 
-export interface CreateOnChainLoanInput {
-  loanId: string;
-  borrowerAddress: string;
-  amount: number;
-  interestRatePct: number;
-  termMonths: number;
-  monthlyPayment: number;
-}
+export async function attestTrustScore(input: AttestTrustInput): Promise<ChainTxResult | null> {
+  if (env.blockchain.mode === 'off') return null;
+  if (!isEvmAddress(input.subjectAddress)) return null;
 
-export interface AttestTrustInput {
-  subjectAddress: string;
-  riskScore: number;
-  decision: string;
-  reasonCodes: unknown;
-  factors: unknown;
-  modelVersion: string;
-}
+  const contractAddress = env.blockchain.attestationContractAddress || '0xSimulatedAttestationContract';
+  const decisionHash = keccak256(stringToHex(input.decision));
+  const factorsHash = keccak256(
+    stringToHex(JSON.stringify({ reasonCodes: input.reasonCodes, factors: input.factors }))
+  );
 
-function simulateTxHash(seed: string): Hex {
-  return keccak256(stringToHex(`VeriFi-sim:${seed}:${Date.now()}`));
-}
+  if (env.blockchain.mode === 'simulation') {
+    return {
+      mode: 'simulation',
+      chainId: env.blockchain.chainId,
+      txHash: simulateTxHash(`attest:${input.subjectAddress}:${input.riskScore}`),
+      contractAddress,
+      onChainId: String(Math.floor(Math.random() * 1_000_000) + 1),
+    };
+  }
 
-function toOffChainId(loanUuid: string): Hex {
-  return keccak256(stringToHex(loanUuid));
-}
+  const { publicClient: pc, walletClient: wc, account: acc } = getLiveClients();
+  if (!env.blockchain.attestationContractAddress) {
+    throw new Error('ATTESTATION_CONTRACT_ADDRESS is required for live mode');
+  }
 
-function toCents(amount: number): bigint {
-  return BigInt(Math.round(amount * 100));
-}
+  const hash = await wc.writeContract({
+    address: env.blockchain.attestationContractAddress as Hex,
+    abi: trustAttestationAbi,
+    functionName: 'attest',
+    args: [
+      input.subjectAddress as Hex,
+      BigInt(input.riskScore),
+      decisionHash,
+      factorsHash,
+      input.modelVersion,
+    ],
+    account: acc,
+    chain: wc.chain,
+  });
 
-function toBps(ratePct: number): bigint {
-  return BigInt(Math.round(ratePct * 100));
-}
+  await pc.waitForTransactionReceipt({ hash });
 
-function isEvmAddress(address: string): boolean {
-  return /^0x[a-fA-F0-9]{40}$/.test(address);
-}
+  const onChainId = String(
+    await pc.readContract({
+      address: env.blockchain.attestationContractAddress as Hex,
+      abi: trustAttestationAbi,
+      functionName: 'latestAttestationId',
+      args: [input.subjectAddress as Hex],
     })
   );
 
